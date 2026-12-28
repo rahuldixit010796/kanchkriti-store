@@ -27,6 +27,12 @@
 .site-header-overlay .nav-shell { max-width: none; }
 .site-header-overlay .nav-links button { font-size: 29px; font-family: 'Cormorant Garamond', serif; font-weight: 600; }
 .nav-links { justify-content: flex-end; }
+.site-header-overlay { position: sticky; top: 0; background: #361b04; box-shadow: 0 10px 30px #2a180d12; padding: 13px 5%; }
+.hero { position: relative; display: block; min-height: 645px; padding: 0 7%; overflow: hidden; }
+.hero-visual { position: absolute; inset: 0; min-height: 645px; z-index: 0; }
+.hero-visual::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(54,27,4,.86) 0%, rgba(54,27,4,.55) 34%, rgba(54,27,4,.05) 66%); }
+.hero-copy { min-height: 645px; display: flex; flex-direction: column; justify-content: center; padding: 80px 25px 70px 0; }
+@media(max-width:850px){.hero{min-height:620px;padding:0 5%}.hero-visual{min-height:620px}.hero-copy{min-height:620px;padding:80px 0 35px}.hero-visual::after{background:linear-gradient(90deg,rgba(54,27,4,.78),rgba(54,27,4,.3))}}
 .site-header-overlay .cart-trigger { font-size: 15px; }
 .hero-copy { max-width: 560px; padding-right: 10px; }
 .section { max-width: none; padding-left: 7%; padding-right: 7%; }
