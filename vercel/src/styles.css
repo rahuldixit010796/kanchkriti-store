@@ -26,6 +26,7 @@
 .site-header-overlay { position: absolute; left: 0; right: 0; top: 0; background: transparent; box-shadow: none; padding: 22px 7% 0; }
 .site-header-overlay .nav-shell { max-width: none; }
 .site-header-overlay .nav-links button { font-size: 29px; font-family: 'Cormorant Garamond', serif; font-weight: 600; }
+.nav-links { justify-content: flex-end; }
 .site-header-overlay .cart-trigger { font-size: 15px; }
 .hero-copy { max-width: 560px; padding-right: 10px; }
 .section { max-width: none; padding-left: 7%; padding-right: 7%; }
