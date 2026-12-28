@@ -23,6 +23,15 @@
 .hero { background: #361b04; }
 .product-image-wrap { cursor: pointer; }
 .product-card { cursor: pointer; }
+.site-header-overlay { position: absolute; left: 0; right: 0; top: 0; background: transparent; box-shadow: none; padding: 22px 7% 0; }
+.site-header-overlay .nav-shell { max-width: none; }
+.site-header-overlay .nav-links button { font-size: 29px; font-family: 'Cormorant Garamond', serif; font-weight: 600; }
+.site-header-overlay .cart-trigger { font-size: 15px; }
+.hero-copy { max-width: 560px; padding-right: 10px; }
+.section { max-width: none; padding-left: 7%; padding-right: 7%; }
+.intro { gap: 8%; }
+.intro>p { max-width: none; }
+@media(max-width:850px){.site-header-overlay{padding:13px 5% 0}.site-header-overlay .nav-links button{font-size:20px}.site-header-overlay .nav-links{top:64px}.section{padding-left:5%;padding-right:5%}}
 .product-page { min-height: 75vh; }
 .product-back { margin-bottom: 32px; color: var(--muted); }
 .back-arrow { transform: rotate(180deg); }
