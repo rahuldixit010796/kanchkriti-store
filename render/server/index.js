@@ -30,6 +30,8 @@ function getPool() {
 }
 
 const validEmail = email => /^\S+@\S+\.\S+$/.test(email) && email.length <= 320;
+const normalizePhone = phone => String(phone || '').replace(/[^0-9+]/g, '');
+const validPhone = phone => /^\+?[0-9]{10,15}$/.test(phone);
 const newOtp = () => String(Math.floor(100000 + Math.random() * 900000));
 const escapeHtml = value => String(value).replace(/[&<>'"]/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[character]));
 
@@ -55,10 +57,11 @@ app.post('/api/auth/signup/request-otp', async (req, res, next) => {
   try {
     const fullName = String(req.body?.fullName || '').trim();
     const email = String(req.body?.email || '').trim().toLowerCase();
-    if (!fullName || !validEmail(email)) return res.status(400).json({ message: 'Name and valid email address are required.' });
+    const phone = normalizePhone(req.body?.phone);
+    if (!fullName || !validEmail(email) || !validPhone(phone)) return res.status(400).json({ message: 'Name, valid email address, and valid phone number are required.' });
     const pool = await getPool();
-    const existing = await pool.request().input('email', sql.NVarChar(320), email).query('SELECT TOP 1 customer_id FROM dbo.Customers WHERE email = @email');
-    if (existing.recordset.length) return res.status(409).json({ message: 'An account already exists with this email address.' });
+    const existing = await pool.request().input('email', sql.NVarChar(320), email).input('phone', sql.VarChar(20), phone).query('SELECT TOP 1 customer_id FROM dbo.Customers WHERE email = @email OR phone_number = @phone');
+    if (existing.recordset.length) return res.status(409).json({ message: 'An account already exists with this email address or phone number.' });
     const otp = newOtp();
     const otpHash = await bcrypt.hash(otp, 10);
     const inserted = await pool.request().input('email', sql.NVarChar(320), email).input('otpHash', sql.NVarChar(255), otpHash).input('expiresAt', sql.DateTime2, new Date(Date.now() + 10 * 60 * 1000)).query("INSERT INTO dbo.OtpVerifications (email_address, otp_hash, purpose, expires_at) OUTPUT INSERTED.otp_id VALUES (@email, @otpHash, 'signup', @expiresAt)");
@@ -71,14 +74,15 @@ app.post('/api/auth/signup/request-otp', async (req, res, next) => {
 app.post('/api/auth/signup/verify-otp', async (req, res, next) => {
   try {
     const email = String(req.body?.email || '').trim().toLowerCase();
+    const phone = normalizePhone(req.body?.phone);
     const otp = String(req.body?.otp || '').trim();
     const fullName = String(req.body?.fullName || '').trim();
-    if (!validEmail(email) || !/^\d{6}$/.test(otp)) return res.status(400).json({ message: 'Enter the 6-digit OTP sent to your email.' });
+    if (!validEmail(email) || !validPhone(phone) || !/^\d{6}$/.test(otp)) return res.status(400).json({ message: 'Enter a valid phone number and the 6-digit OTP sent to your email.' });
     const pool = await getPool();
     const result = await pool.request().input('email', sql.NVarChar(320), email).query("SELECT TOP 1 otp_id, otp_hash FROM dbo.OtpVerifications WHERE email_address = @email AND purpose = 'signup' AND verified_at IS NULL AND expires_at > SYSUTCDATETIME() ORDER BY created_at DESC");
     if (!result.recordset.length || !(await bcrypt.compare(otp, result.recordset[0].otp_hash))) return res.status(400).json({ message: 'Invalid or expired OTP.' });
     await pool.request().input('otpId', sql.BigInt, result.recordset[0].otp_id).query('UPDATE dbo.OtpVerifications SET verified_at = SYSUTCDATETIME() WHERE otp_id = @otpId');
-    res.json({ verificationToken: jwt.sign({ purpose: 'signup', fullName, email }, process.env.JWT_SECRET, { expiresIn: '10m' }) });
+    res.json({ verificationToken: jwt.sign({ purpose: 'signup', fullName, email, phone }, process.env.JWT_SECRET, { expiresIn: '10m' }) });
   } catch (error) { next(error); }
 });
 
@@ -93,7 +97,7 @@ app.post('/api/auth/signup/complete', async (req, res, next) => {
     if (password.length < 8 || password !== confirmPassword) return res.status(400).json({ message: 'Passwords must match and contain at least 8 characters.' });
     const pool = await getPool();
     const passwordHash = await bcrypt.hash(password, 12);
-    const result = await pool.request().input('fullName', sql.NVarChar(120), token.fullName).input('email', sql.NVarChar(320), token.email).input('passwordHash', sql.NVarChar(255), passwordHash).query("INSERT INTO dbo.Customers (full_name, email, phone_number, password_hash, is_phone_verified, is_email_verified) OUTPUT INSERTED.customer_id VALUES (@fullName, @email, NULL, @passwordHash, 0, 1)");
+    const result = await pool.request().input('fullName', sql.NVarChar(120), token.fullName).input('email', sql.NVarChar(320), token.email).input('phone', sql.VarChar(20), token.phone).input('passwordHash', sql.NVarChar(255), passwordHash).query("INSERT INTO dbo.Customers (full_name, email, phone_number, password_hash, is_phone_verified, is_email_verified) OUTPUT INSERTED.customer_id VALUES (@fullName, @email, @phone, @passwordHash, 0, 1)");
     const customerId = result.recordset[0].customer_id;
     await sendBrevoEmail({ to: token.email, name: token.fullName, subject: 'Welcome to Kanchkriti', htmlContent: welcomeEmail(token.fullName, token.email, customerId) });
     res.status(201).json({ message: 'User ID and password created successfully. A confirmation email was sent.', customerId });
