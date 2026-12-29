@@ -60,3 +60,5 @@
 .product-page-description { color: var(--muted); font-size: 18px; max-width: 560px; }
 .product-page-price { font: 600 28px 'Cormorant Garamond', serif; margin: 28px 0; }
 @media(max-width:850px){.product-page-grid{grid-template-columns:1fr;gap:35px}.product-page-image,.product-page-image img{min-height:0;height:auto}.product-page-image img{max-height:520px}.product-page-copy h1{font-size:55px}}
+.auth-message { color: #9b4b32; font-size: 12px; margin: 14px 0 0; }
+.gold-button:disabled { opacity: .6; cursor: wait; }
