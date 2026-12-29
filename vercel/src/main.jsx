@@ -1,41 +1,1049 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { createRoot } from 'react-dom/client';
-import { ArrowRight, Check, ChevronDown, Heart, Instagram, Mail, Menu, Minus, Phone, Plus, Search, ShoppingBag, Sparkles, UserRound, X } from 'lucide-react';
-import './styles.css';
+import React, { useEffect, useMemo, useState } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  ArrowRight,
+  Check,
+  ChevronDown,
+  Heart,
+  Instagram,
+  Mail,
+  Menu,
+  Minus,
+  Phone,
+  Plus,
+  Search,
+  ShoppingBag,
+  Sparkles,
+  UserRound,
+  X,
+} from "lucide-react";
+import "./styles.css";
 
-const A='/assets/brand/';
-const API=import.meta.env.VITE_API_BASE_URL||'/api';
-const PRODUCTS=[
-  {id:'lamp-collection', name:'Colour Mosaic Lamp Collection', category:'Mosaic Lamps', image:'mosaic-lamp-collection.png', description:'Handcrafted colour mosaic lamp forms that bring traditional art into modern spaces.', price:null, stock:'Available', cod:true},
-  {id:'madhubani-pot', name:'Madhubani Mosaic Pot', category:'Mosaic Pots', image:'mosaic-pot-madhubani.png', description:'A handcrafted mosaic pot inspired by Madhubani art, paired with a natural indoor plant.', price:null, stock:'Available', cod:true},
-  {id:'mandala-pot', name:'Mandala Mosaic Pot', category:'Mosaic Pots', image:'mosaic-pot-mandala.png', description:'A vibrant mosaic pot with natural indoor plant and mandala-inspired art.', price:null, stock:'Available', cod:true},
-  {id:'lucky-bamboo', name:'Mosaic Flower Pot', category:'Flower Pots', image:'mosaic-flower-pot.png', description:'A handcrafted mosaic flower pot with a natural lucky bamboo plant.', price:null, stock:'Available', cod:false}
+const A = "/assets/brand/";
+const API = import.meta.env.VITE_API_BASE_URL || "/api";
+const PRODUCTS = [
+  {
+    id: "lamp-collection",
+    name: "Colour Mosaic Lamp Collection",
+    category: "Mosaic Lamps",
+    image: "mosaic-lamp-collection.png",
+    description:
+      "Handcrafted colour mosaic lamp forms that bring traditional art into modern spaces.",
+    price: null,
+    stock: "Available",
+    cod: true,
+  },
+  {
+    id: "madhubani-pot",
+    name: "Madhubani Mosaic Pot",
+    category: "Mosaic Pots",
+    image: "mosaic-pot-madhubani.png",
+    description:
+      "A handcrafted mosaic pot inspired by Madhubani art, paired with a natural indoor plant.",
+    price: null,
+    stock: "Available",
+    cod: true,
+  },
+  {
+    id: "mandala-pot",
+    name: "Mandala Mosaic Pot",
+    category: "Mosaic Pots",
+    image: "mosaic-pot-mandala.png",
+    description:
+      "A vibrant mosaic pot with natural indoor plant and mandala-inspired art.",
+    price: null,
+    stock: "Available",
+    cod: true,
+  },
+  {
+    id: "lucky-bamboo",
+    name: "Mosaic Flower Pot",
+    category: "Flower Pots",
+    image: "mosaic-flower-pot.png",
+    description:
+      "A handcrafted mosaic flower pot with a natural lucky bamboo plant.",
+    price: null,
+    stock: "Available",
+    cod: false,
+  },
 ];
-const formatPrice=(value)=>value==null?'Price on request':`₹${value.toLocaleString('en-IN')}`;
+const formatPrice = (value) =>
+  value == null ? "Price on request" : `₹${value.toLocaleString("en-IN")}`;
 
-function BrandMark(){return <svg className="brand-mark" viewBox="0 0 32 30" aria-hidden="true"><path d="M16 28C15 22 11 18 5 17c4-1 7-3 8-7-3 1-6 0-8-3 5 0 9 1 11 5 2-4 6-5 11-5-2 3-5 4-8 3 1 4 4 6 8 7-6 1-10 5-11 11Z"/><path d="M16 13C16 8 18 4 21 1c1 5 0 9-3 12M16 13C16 8 14 4 11 1c-1 5 0 9 3 12M8 17c3-2 5-4 8-4 3 0 5 2 8 4"/></svg>}
-function Brand({footer=false}){return <span className={footer?'brand footer-brand':'brand'}><img className="brand-logo" src={`${A}logo-transparent.png`} alt="Kanchkriti™ — Art · Craft · Empower"/></span>}
-function Header({onNav,cartCount,onCart,onLogin,onLogout,currentUser,overlay=false}){const [open,setOpen]=useState(false);const [accountOpen,setAccountOpen]=useState(false);return <header className={overlay?'site-header site-header-overlay':'site-header'}><div className="nav-shell"><button className="icon-button mobile-menu" onClick={()=>setOpen(!open)} aria-label="Open menu"><Menu size={21}/></button><a className="brand-link" href="#home" onClick={()=>onNav('home')}><Brand/></a><nav className={open?'nav-links open':'nav-links'}><button onClick={()=>{onNav('home');setOpen(false)}}>Home</button><button onClick={()=>{onNav('catalog');setOpen(false)}}>Our Products</button><button onClick={()=>{onNav('about');setOpen(false)}}>About Us</button><button onClick={()=>{onNav('contact');setOpen(false)}}>Contact Us</button></nav><div className="nav-actions">{currentUser&&<span className="welcome-user">Welcome, {currentUser.name}</span>}<div className="account-area"><button className="icon-button" onClick={()=>currentUser?setAccountOpen(!accountOpen):onLogin()} aria-label="Customer account"><UserRound size={19}/></button>{currentUser&&accountOpen&&<div className="account-menu"><button onClick={()=>{setAccountOpen(false);onLogout()}}>Log out</button></div>}</div><button className="cart-trigger" onClick={onCart}><ShoppingBag size={19}/><span>Cart {cartCount>0&&<em>{cartCount}</em>}</span></button></div></div></header>}
+const productImage = (product) =>
+  product.image?.startsWith("http") ? product.image : `${A}${product.image}`;
 
-function ProductCard({product,onDetails}){return <article className="product-card" role="link" tabIndex="0" onClick={()=>onDetails(product)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' ')onDetails(product)}} aria-label={`View ${product.name}`}><div className="product-image-wrap"><img src={`${A}${product.image}`} alt={product.name}/><span className="availability"><span className="dot"/> {product.stock}</span><button className="heart" aria-label="Save product" onClick={e=>e.stopPropagation()}><Heart size={17}/></button></div><div className="product-info"><p className="eyebrow">{product.category}</p><h3>{product.name}</h3><p className="product-description">{product.description}</p><div className="price-row"><strong>{formatPrice(product.price)}</strong>{product.cod&&<span className="cod">COD available</span>}</div><div className="card-actions"><button className="text-button" onClick={e=>{e.stopPropagation();onDetails(product)}}>View details <ArrowRight size={16}/></button></div></div></article>}
+function BrandMark() {
+  return (
+    <svg className="brand-mark" viewBox="0 0 32 30" aria-hidden="true">
+      <path d="M16 28C15 22 11 18 5 17c4-1 7-3 8-7-3 1-6 0-8-3 5 0 9 1 11 5 2-4 6-5 11-5-2 3-5 4-8 3 1 4 4 6 8 7-6 1-10 5-11 11Z" />
+      <path d="M16 13C16 8 18 4 21 1c1 5 0 9-3 12M16 13C16 8 14 4 11 1c-1 5 0 9 3 12M8 17c3-2 5-4 8-4 3 0 5 2 8 4" />
+    </svg>
+  );
+}
+function Brand({ footer = false }) {
+  return (
+    <span className={footer ? "brand footer-brand" : "brand"}>
+      <img
+        className="brand-logo"
+        src={`${A}logo-transparent.png`}
+        alt="Kanchkriti™ — Art · Craft · Empower"
+      />
+    </span>
+  );
+}
+function Header({
+  onNav,
+  cartCount,
+  onCart,
+  onLogin,
+  onLogout,
+  currentUser,
+  overlay = false,
+}) {
+  const [open, setOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  return (
+    <header
+      className={overlay ? "site-header site-header-overlay" : "site-header"}
+    >
+      <div className="nav-shell">
+        <button
+          className="icon-button mobile-menu"
+          onClick={() => setOpen(!open)}
+          aria-label="Open menu"
+        >
+          <Menu size={21} />
+        </button>
+        <a className="brand-link" href="#home" onClick={() => onNav("home")}>
+          <Brand />
+        </a>
+        <nav className={open ? "nav-links open" : "nav-links"}>
+          <button
+            onClick={() => {
+              onNav("home");
+              setOpen(false);
+            }}
+          >
+            Home
+          </button>
+          <button
+            onClick={() => {
+              onNav("catalog");
+              setOpen(false);
+            }}
+          >
+            Our Products
+          </button>
+          <button
+            onClick={() => {
+              onNav("about");
+              setOpen(false);
+            }}
+          >
+            About Us
+          </button>
+          <button
+            onClick={() => {
+              onNav("contact");
+              setOpen(false);
+            }}
+          >
+            Contact Us
+          </button>
+        </nav>
+        <div className="nav-actions">
+          {currentUser && (
+            <span className="welcome-user">Welcome, {currentUser.name}</span>
+          )}
+          <div className="account-area">
+            <button
+              className="icon-button"
+              onClick={() =>
+                currentUser ? setAccountOpen(!accountOpen) : onLogin()
+              }
+              aria-label="Customer account"
+            >
+              <UserRound size={19} />
+            </button>
+            {currentUser && accountOpen && (
+              <div className="account-menu">
+                <button
+                  onClick={() => {
+                    setAccountOpen(false);
+                    onLogout();
+                  }}
+                >
+                  Log out
+                </button>
+              </div>
+            )}
+          </div>
+          <button className="cart-trigger" onClick={onCart}>
+            <ShoppingBag size={19} />
+            <span>Cart {cartCount > 0 && <em>{cartCount}</em>}</span>
+          </button>
+        </div>
+      </div>
+    </header>
+  );
+}
 
-function PageHero({eyebrow,title,accent,description}){return <section className="page-hero"><img src={`${A}brand-hero.png`} alt="Kanchkriti handcrafted mosaic collection"/><div className="page-hero-overlay"/><div className="page-hero-copy"><p className="eyebrow gold">{eyebrow}</p><h1>{title}<br/><i>{accent}</i></h1>{description&&<p>{description}</p>}</div></section>}
-function Home({onNav,onDetails,onAdd}){return <><section className="hero"><div className="hero-copy"><p className="eyebrow gold">HANDCRAFTED MOSAIC ART & FRAMES</p><h1>Traditional art<br/><i>for modern spaces.</i></h1><p className="hero-text">Discover vibrant, handcrafted pieces that bring nature, story and Indian artistry into your home.</p><button className="gold-button" onClick={()=>onNav('catalog')}>Explore the collection <ArrowRight size={17}/></button></div><div className="hero-visual"><img src={`${A}brand-hero.png`} alt="Kanchkriti handcrafted mosaic collection"/></div></section><section className="intro section"><div><p className="eyebrow gold">THE KANCHKRITI STORY</p><h2>Made by hand.<br/><i>Meant to be felt.</i></h2></div><p>At कांस्कृति, every mosaic is a small celebration of colour, craft and connection. We create artful home accents inspired by Indian folk traditions and designed for the rhythms of modern living.</p></section><section className="section collection-section"><div className="section-heading"><div><p className="eyebrow gold">THE COLLECTION</p><h2>Pieces with a <i>pulse.</i></h2></div><button className="outline-button" onClick={()=>onNav('catalog')}>View all products <ArrowRight size={16}/></button></div><div className="product-grid">{PRODUCTS.slice(0,3).map(p=><ProductCard key={p.id} product={p} onDetails={onDetails} onAdd={onAdd}/>)}</div></section><section className="statement"><div><Sparkles size={22}/><p className="eyebrow gold">ART · CRAFT · EMPOWER</p><h2>One-of-a-kind,<br/><i>like you.</i></h2><button className="outline-light" onClick={()=>onNav('about')}>Our story <ArrowRight size={16}/></button></div></section></>}
+function ProductCard({ product, onDetails }) {
+  return (
+    <article
+      className="product-card"
+      role="link"
+      tabIndex="0"
+      onClick={() => onDetails(product)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") onDetails(product);
+      }}
+      aria-label={`View ${product.name}`}
+    >
+      <div className="product-image-wrap">
+        <img src={productImage(product)} alt={product.name} />
+        <span className="availability">
+          <span className="dot" /> {product.stock}
+        </span>
+        <button
+          className="heart"
+          aria-label="Save product"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <Heart size={17} />
+        </button>
+      </div>
+      <div className="product-info">
+        <p className="eyebrow">{product.category}</p>
+        <h3>{product.name}</h3>
+        <p className="product-description">{product.description}</p>
+        <div className="price-row">
+          <strong>{formatPrice(product.price)}</strong>
+          {product.cod && <span className="cod">COD available</span>}
+        </div>
+        <div className="card-actions">
+          <button
+            className="text-button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onDetails(product);
+            }}
+          >
+            View details <ArrowRight size={16} />
+          </button>
+        </div>
+      </div>
+    </article>
+  );
+}
 
-function Catalog({onDetails,onAdd}){const [query,setQuery]=useState('');const [category,setCategory]=useState('All');const [sort,setSort]=useState('featured');const list=useMemo(()=>PRODUCTS.filter(p=>(category==='All'||p.category===category)&&p.name.toLowerCase().includes(query.toLowerCase())).sort((a,b)=>sort==='name'?a.name.localeCompare(b.name):0),[query,category,sort]);return <><PageHero eyebrow="SHOP KANCHKRITI" title="The" accent="collection." description="Handcrafted mosaics and artful objects for the spaces you call home."/><section className="section catalog"><div className="filters"><label className="searchbox"><Search size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search the collection"/></label><select value={category} onChange={e=>setCategory(e.target.value)}><option>All</option><option>Mosaic Lamps</option><option>Mosaic Pots</option><option>Flower Pots</option></select><select value={sort} onChange={e=>setSort(e.target.value)}><option value="featured">Featured</option><option value="name">Name A–Z</option></select></div><div className="product-grid">{list.map(p=><ProductCard key={p.id} product={p} onDetails={onDetails} onAdd={onAdd}/>)}</div></section></>}
+function PageHero({ eyebrow, title, accent, description }) {
+  return (
+    <section className="page-hero">
+      <img
+        src={`${A}brand-hero.png`}
+        alt="Kanchkriti handcrafted mosaic collection"
+      />
+      <div className="page-hero-overlay" />
+      <div className="page-hero-copy">
+        <p className="eyebrow gold">{eyebrow}</p>
+        <h1>
+          {title}
+          <br />
+          <i>{accent}</i>
+        </h1>
+        {description && <p>{description}</p>}
+      </div>
+    </section>
+  );
+}
+function Home({ onNav, onDetails, onAdd, products }) {
+  return (
+    <>
+      <section className="hero">
+        <div className="hero-copy">
+          <p className="eyebrow gold">HANDCRAFTED MOSAIC ART & FRAMES</p>
+          <h1>
+            Traditional art
+            <br />
+            <i>for modern spaces.</i>
+          </h1>
+          <p className="hero-text">
+            Discover vibrant, handcrafted pieces that bring nature, story and
+            Indian artistry into your home.
+          </p>
+          <button className="gold-button" onClick={() => onNav("catalog")}>
+            Explore the collection <ArrowRight size={17} />
+          </button>
+        </div>
+        <div className="hero-visual">
+          <img
+            src={`${A}brand-hero.png`}
+            alt="Kanchkriti handcrafted mosaic collection"
+          />
+        </div>
+      </section>
+      <section className="intro section">
+        <div>
+          <p className="eyebrow gold">THE KANCHKRITI STORY</p>
+          <h2>
+            Made by hand.
+            <br />
+            <i>Meant to be felt.</i>
+          </h2>
+        </div>
+        <p>
+          At कांस्कृति, every mosaic is a small celebration of colour, craft and
+          connection. We create artful home accents inspired by Indian folk
+          traditions and designed for the rhythms of modern living.
+        </p>
+      </section>
+      <section className="section collection-section">
+        <div className="section-heading">
+          <div>
+            <p className="eyebrow gold">THE COLLECTION</p>
+            <h2>
+              Pieces with a <i>pulse.</i>
+            </h2>
+          </div>
+          <button className="outline-button" onClick={() => onNav("catalog")}>
+            View all products <ArrowRight size={16} />
+          </button>
+        </div>
+        <div className="product-grid">
+          {products.slice(0, 3).map((p) => (
+            <ProductCard
+              key={p.id}
+              product={p}
+              onDetails={onDetails}
+              onAdd={onAdd}
+            />
+          ))}
+        </div>
+      </section>
+      <section className="statement">
+        <div>
+          <Sparkles size={22} />
+          <p className="eyebrow gold">ART · CRAFT · EMPOWER</p>
+          <h2>
+            One-of-a-kind,
+            <br />
+            <i>like you.</i>
+          </h2>
+          <button className="outline-light" onClick={() => onNav("about")}>
+            Our story <ArrowRight size={16} />
+          </button>
+        </div>
+      </section>
+    </>
+  );
+}
 
-function ProductPage({product,onBack,onAdd}){return <section className="product-page section"><button className="text-button product-back" onClick={onBack}><ArrowRight size={16} className="back-arrow"/> Back to products</button><div className="product-page-grid"><div className="product-page-image"><img src={`${A}${product.image}`} alt={product.name}/></div><div className="product-page-copy"><p className="eyebrow gold">{product.category}</p><h1>{product.name}</h1><p className="product-page-description">{product.description}</p><div className="product-page-price">{formatPrice(product.price)}</div><div className="detail-line"><span><span className="dot"/> {product.stock}</span><span>{product.cod?'COD available':'Advance payment required'}</span></div><p className="notice">Final price, shipping and advance payment rules are confirmed by the administrator before checkout.</p><button className="gold-button" onClick={()=>onAdd(product)}>Add to cart <ShoppingBag size={17}/></button></div></div></section>}
+function Catalog({ onDetails, onAdd, products }) {
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("All");
+  const [sort, setSort] = useState("featured");
+  const list = useMemo(
+    () =>
+      products.filter(
+        (p) =>
+          (category === "All" || p.category === category) &&
+          p.name.toLowerCase().includes(query.toLowerCase()),
+      ).sort((a, b) => (sort === "name" ? a.name.localeCompare(b.name) : 0)),
+    [query, category, sort],
+  );
+  return (
+    <>
+      <PageHero
+        eyebrow="SHOP KANCHKRITI"
+        title="The"
+        accent="collection."
+        description="Handcrafted mosaics and artful objects for the spaces you call home."
+      />
+      <section className="section catalog">
+        <div className="filters">
+          <label className="searchbox">
+            <Search size={17} />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search the collection"
+            />
+          </label>
+          <select
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          >
+            <option>All</option>
+            <option>Mosaic Lamps</option>
+            <option>Mosaic Pots</option>
+            <option>Flower Pots</option>
+          </select>
+          <select value={sort} onChange={(e) => setSort(e.target.value)}>
+            <option value="featured">Featured</option>
+            <option value="name">Name A–Z</option>
+          </select>
+        </div>
+        <div className="product-grid">
+          {list.map((p) => (
+            <ProductCard
+              key={p.id}
+              product={p}
+              onDetails={onDetails}
+              onAdd={onAdd}
+            />
+          ))}
+        </div>
+      </section>
+    </>
+  );
+}
 
-function Cart({items,onClose,onUpdate,onLogin}){const total=items.reduce((s,i)=>s+(i.product.price||0)*i.qty,0);return <div className="drawer-backdrop" onClick={onClose}><aside className="cart-drawer" onClick={e=>e.stopPropagation()}><div className="drawer-title"><div><p className="eyebrow gold">YOUR SELECTION</p><h2>Shopping cart</h2></div><button className="close-button" onClick={onClose}><X size={20}/></button></div>{items.length===0?<div className="empty-cart"><ShoppingBag size={34}/><p>Your cart is waiting for something special.</p></div>:<><div className="cart-items">{items.map(({product,qty})=><div className="cart-item" key={product.id}><img src={`${A}${product.image}`} alt=""/><div><b>{product.name}</b><span>{formatPrice(product.price)}</span><div className="quantity"><button onClick={()=>onUpdate(product,-1)}><Minus size={13}/></button>{qty}<button onClick={()=>onUpdate(product,1)}><Plus size={13}/></button></div></div></div>)}</div><div className="cart-summary"><div><span>Subtotal</span><b>{total?formatPrice(total):'Price on request'}</b></div><small>Shipping is calculated at checkout. Products without configured prices cannot be ordered yet.</small><button className="gold-button full" onClick={onLogin}>Continue to checkout <ArrowRight size={17}/></button></div></>}</aside></div>}
+function ProductPage({ product, onBack, onAdd }) {
+  return (
+    <section className="product-page section">
+      <button className="text-button product-back" onClick={onBack}>
+        <ArrowRight size={16} className="back-arrow" /> Back to products
+      </button>
+      <div className="product-page-grid">
+        <div className="product-page-image">
+            <img src={productImage(product)} alt={product.name} />
+        </div>
+        <div className="product-page-copy">
+          <p className="eyebrow gold">{product.category}</p>
+          <h1>{product.name}</h1>
+          <p className="product-page-description">{product.description}</p>
+          <div className="product-page-price">{formatPrice(product.price)}</div>
+          <div className="detail-line">
+            <span>
+              <span className="dot" /> {product.stock}
+            </span>
+            <span>
+              {product.cod ? "COD available" : "Advance payment required"}
+            </span>
+          </div>
+          <p className="notice">
+            Final price, shipping and advance payment rules are confirmed by the
+            administrator before checkout.
+          </p>
+          <button className="gold-button" onClick={() => onAdd(product)}>
+            Add to cart <ShoppingBag size={17} />
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
 
-function LoginModal({onClose,onAuthenticated}){const [mode,setMode]=useState('signup');const [step,setStep]=useState('form');const [form,setForm]=useState({fullName:'',email:'',phone:'',otp:'',username:'',password:'',confirmPassword:'',verificationToken:''});const [message,setMessage]=useState('');const [busy,setBusy]=useState(false);const update=e=>setForm({...form,[e.target.name]:e.target.value});const requestOtp=async()=>{setBusy(true);setMessage('');try{const response=await fetch(`${API}/auth/signup/request-otp`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fullName:form.fullName,email:form.email,phone:form.phone})});const data=await response.json();if(response.status===409){setForm({...form,username:form.phone});setMode('signin');setStep('form');setMessage(data.message);return}if(!response.ok)throw new Error(data.message);setMessage(data.message);setStep('otp')}catch(error){setMessage(error.message)}finally{setBusy(false)}};const verifyOtp=async()=>{setBusy(true);setMessage('');try{const response=await fetch(`${API}/auth/signup/verify-otp`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fullName:form.fullName,email:form.email,phone:form.phone,otp:form.otp})});const data=await response.json();if(!response.ok)throw new Error(data.message);setForm({...form,verificationToken:data.verificationToken,username:form.phone});setStep('credentials')}catch(error){setMessage(error.message)}finally{setBusy(false)}};const completeSignup=async()=>{setBusy(true);setMessage('');try{const response=await fetch(`${API}/auth/signup/complete`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({verificationToken:form.verificationToken,username:form.username,password:form.password,confirmPassword:form.confirmPassword})});const data=await response.json();if(!response.ok)throw new Error(data.message);setMessage(`${data.message} Customer ID: ${data.customerId}`);setStep('success')}catch(error){setMessage(error.message)}finally{setBusy(false)}};const signIn=async()=>{setBusy(true);setMessage('');try{const response=await fetch(`${API}/auth/signin`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:form.username,password:form.password})});const data=await response.json();if(!response.ok)throw new Error(data.message);onAuthenticated(data.customer,data.token);setMessage(`Welcome, ${data.customer.name}.`);setStep('success')}catch(error){setMessage(error.message)}finally{setBusy(false)}};return <div className="modal-backdrop" onClick={onClose}><div className="auth-modal" onClick={e=>e.stopPropagation()}><button className="close-button" onClick={onClose}><X size={20}/></button>{mode==='signup'&&step==='form'&&<><p className="eyebrow gold">WELCOME TO KANCHKRITI</p><h2>Create your account</h2><input name="fullName" value={form.fullName} onChange={update} placeholder="User name"/><input name="email" value={form.email} onChange={update} placeholder="Email address" type="email"/><input name="phone" value={form.phone} onChange={update} placeholder="Phone number" inputMode="tel"/><button className="gold-button full" onClick={requestOtp} disabled={busy}>{busy?'Sending...':'Send 6-digit OTP'} <ArrowRight size={17}/></button><button className="text-button centered" onClick={()=>{setMode('signin');setStep('form');setMessage('')}}>Account already exists? Sign in</button></>}{mode==='signup'&&step==='otp'&&<><p className="eyebrow gold">EMAIL VERIFICATION</p><h2>Enter your OTP</h2><p className="muted">We have sent a 6-digit OTP to your email address.</p><input name="otp" value={form.otp} onChange={update} placeholder="6-digit OTP" inputMode="numeric" maxLength="6"/><button className="gold-button full" onClick={verifyOtp} disabled={busy}>{busy?'Verifying...':'Verify OTP'} <Check size={17}/></button><button className="text-button centered" onClick={requestOtp}>Resend OTP</button></>}{mode==='signup'&&step==='credentials'&&<><p className="eyebrow gold">SET YOUR LOGIN</p><h2>Create username and password</h2><input name="username" value={form.username} onChange={update} placeholder="Enter your phone number as username" inputMode="tel"/><input name="password" value={form.password} onChange={update} placeholder="Password" type="password"/><input name="confirmPassword" value={form.confirmPassword} onChange={update} placeholder="Confirm password" type="password"/><button className="gold-button full" onClick={completeSignup} disabled={busy}>{busy?'Creating...':'Create account'} <Check size={17}/></button></>}{mode==='signin'&&step!=='success'&&<><p className="eyebrow gold">WELCOME BACK</p><h2>Sign in</h2><input name="username" value={form.username} onChange={update} placeholder="Enter your phone number as username" inputMode="tel"/><input name="password" value={form.password} onChange={update} placeholder="Password" type="password"/><button className="gold-button full" onClick={signIn} disabled={busy}>{busy?'Signing in...':'Sign in'} <ArrowRight size={17}/></button><button className="text-button centered" onClick={()=>{setMode('signup');setStep('form');setMessage('')}}>Create a new account</button></>}{step==='success'&&<><p className="eyebrow gold">SUCCESS</p><h2>Account ready</h2><p className="muted">{message}</p><button className="gold-button full" onClick={onClose}>Continue</button></>}{message&&step!=='success'&&<p className="auth-message">{message}</p>}</div></div>}
+function Cart({ items, onClose, onUpdate, onLogin }) {
+  const total = items.reduce((s, i) => s + (i.product.price || 0) * i.qty, 0);
+  return (
+    <div className="drawer-backdrop" onClick={onClose}>
+      <aside className="cart-drawer" onClick={(e) => e.stopPropagation()}>
+        <div className="drawer-title">
+          <div>
+            <p className="eyebrow gold">YOUR SELECTION</p>
+            <h2>Shopping cart</h2>
+          </div>
+          <button className="close-button" onClick={onClose}>
+            <X size={20} />
+          </button>
+        </div>
+        {items.length === 0 ? (
+          <div className="empty-cart">
+            <ShoppingBag size={34} />
+            <p>Your cart is waiting for something special.</p>
+          </div>
+        ) : (
+          <>
+            <div className="cart-items">
+              {items.map(({ product, qty }) => (
+                <div className="cart-item" key={product.id}>
+              <img src={productImage(product)} alt="" />
+                  <div>
+                    <b>{product.name}</b>
+                    <span>{formatPrice(product.price)}</span>
+                    <div className="quantity">
+                      <button onClick={() => onUpdate(product, -1)}>
+                        <Minus size={13} />
+                      </button>
+                      {qty}
+                      <button onClick={() => onUpdate(product, 1)}>
+                        <Plus size={13} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="cart-summary">
+              <div>
+                <span>Subtotal</span>
+                <b>{total ? formatPrice(total) : "Price on request"}</b>
+              </div>
+              <small>
+                Shipping is calculated at checkout. Products without configured
+                prices cannot be ordered yet.
+              </small>
+              <button className="gold-button full" onClick={onLogin}>
+                Continue to checkout <ArrowRight size={17} />
+              </button>
+            </div>
+          </>
+        )}
+      </aside>
+    </div>
+  );
+}
 
-function About({onNav}){return <><PageHero eyebrow="ABOUT KANCHKRITI" title="Craft with" accent="purpose." description="Bringing the warmth of Indian handmade art into contemporary homes."/><section className="section content-page"><div className="content-columns"><div><h2>Our mission</h2><p>To bring the warmth of Indian handmade art into contemporary homes while creating meaningful opportunities for the people who make it.</p><h2>Our vision</h2><p>A world where everyday spaces carry a little more story, colour and human touch.</p></div><div className="placeholder-card"><span>✦</span><p>CEO profile, CTO profile and team photographs will be added here once the company provides the approved information.</p></div></div><button className="outline-button" onClick={()=>onNav('contact')}>Talk to us <ArrowRight size={16}/></button></section></>}
-function Contact(){return <><PageHero eyebrow="GET IN TOUCH" title="Let’s make space" accent="for beautiful things." description="We would love to hear from you about your next handcrafted piece."/><section className="section content-page"><div className="contact-grid"><div><p className="muted">Official contact details will be published here when confirmed by Kanchkriti.</p><div className="contact-line"><Mail size={18}/><span>Official Gmail — to be provided</span></div><div className="contact-line"><Phone size={18}/><span>Contact number — to be provided</span></div><div className="contact-line"><span>⌖</span><span>Business address — to be provided</span></div></div><form className="contact-form" onSubmit={e=>e.preventDefault()}><input placeholder="Your name"/><input type="email" placeholder="Your email"/><textarea rows="5" placeholder="How can we help?"></textarea><button className="gold-button">Send enquiry <ArrowRight size={17}/></button></form></div></section></>}
-function Footer({onNav}){return <footer><div className="footer-main"><Brand footer/><p>Handcrafted mosaic art for modern spaces.</p><div className="footer-links"><button onClick={()=>onNav('catalog')}>Shop</button><button onClick={()=>onNav('about')}>About</button><button onClick={()=>onNav('contact')}>Contact</button><Instagram size={18}/></div></div><div className="footer-bottom"><span>© 2026 Kanchkriti. All rights reserved.</span><span>Made with care in India</span></div></footer>}
+function LoginModal({ onClose, onAuthenticated }) {
+  const [mode, setMode] = useState("signup");
+  const [step, setStep] = useState("form");
+  const [form, setForm] = useState({
+    fullName: "",
+    email: "",
+    phone: "",
+    otp: "",
+    username: "",
+    password: "",
+    confirmPassword: "",
+    verificationToken: "",
+  });
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const update = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+  const requestOtp = async () => {
+    setBusy(true);
+    setMessage("");
+    try {
+      const response = await fetch(`${API}/auth/signup/request-otp`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fullName: form.fullName,
+          email: form.email,
+          phone: form.phone,
+        }),
+      });
+      const data = await response.json();
+      if (response.status === 409) {
+        setForm({ ...form, username: form.phone });
+        setMode("signin");
+        setStep("form");
+        setMessage(data.message);
+        return;
+      }
+      if (!response.ok) throw new Error(data.message);
+      setMessage(data.message);
+      setStep("otp");
+    } catch (error) {
+      setMessage(error.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const verifyOtp = async () => {
+    setBusy(true);
+    setMessage("");
+    try {
+      const response = await fetch(`${API}/auth/signup/verify-otp`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fullName: form.fullName,
+          email: form.email,
+          phone: form.phone,
+          otp: form.otp,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message);
+      setForm({
+        ...form,
+        verificationToken: data.verificationToken,
+        username: form.phone,
+      });
+      setStep("credentials");
+    } catch (error) {
+      setMessage(error.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const completeSignup = async () => {
+    setBusy(true);
+    setMessage("");
+    try {
+      const response = await fetch(`${API}/auth/signup/complete`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          verificationToken: form.verificationToken,
+          username: form.username,
+          password: form.password,
+          confirmPassword: form.confirmPassword,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message);
+      setMessage(`${data.message} Customer ID: ${data.customerId}`);
+      setStep("success");
+    } catch (error) {
+      setMessage(error.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const signIn = async () => {
+    setBusy(true);
+    setMessage("");
+    try {
+      const response = await fetch(`${API}/auth/signin`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: form.username,
+          password: form.password,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message);
+      onAuthenticated(data.customer, data.token);
+      setMessage(`Welcome, ${data.customer.name}.`);
+      setStep("success");
+    } catch (error) {
+      setMessage(error.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="auth-modal" onClick={(e) => e.stopPropagation()}>
+        <button className="close-button" onClick={onClose}>
+          <X size={20} />
+        </button>
+        {mode === "signup" && step === "form" && (
+          <>
+            <p className="eyebrow gold">WELCOME TO KANCHKRITI</p>
+            <h2>Create your account</h2>
+            <input
+              name="fullName"
+              value={form.fullName}
+              onChange={update}
+              placeholder="User name"
+            />
+            <input
+              name="email"
+              value={form.email}
+              onChange={update}
+              placeholder="Email address"
+              type="email"
+            />
+            <input
+              name="phone"
+              value={form.phone}
+              onChange={update}
+              placeholder="Phone number"
+              inputMode="tel"
+            />
+            <button
+              className="gold-button full"
+              onClick={requestOtp}
+              disabled={busy}
+            >
+              {busy ? "Sending..." : "Send 6-digit OTP"}{" "}
+              <ArrowRight size={17} />
+            </button>
+            <button
+              className="text-button centered"
+              onClick={() => {
+                setMode("signin");
+                setStep("form");
+                setMessage("");
+              }}
+            >
+              Account already exists? Sign in
+            </button>
+          </>
+        )}
+        {mode === "signup" && step === "otp" && (
+          <>
+            <p className="eyebrow gold">EMAIL VERIFICATION</p>
+            <h2>Enter your OTP</h2>
+            <p className="muted">
+              We have sent a 6-digit OTP to your email address.
+            </p>
+            <input
+              name="otp"
+              value={form.otp}
+              onChange={update}
+              placeholder="6-digit OTP"
+              inputMode="numeric"
+              maxLength="6"
+            />
+            <button
+              className="gold-button full"
+              onClick={verifyOtp}
+              disabled={busy}
+            >
+              {busy ? "Verifying..." : "Verify OTP"} <Check size={17} />
+            </button>
+            <button className="text-button centered" onClick={requestOtp}>
+              Resend OTP
+            </button>
+          </>
+        )}
+        {mode === "signup" && step === "credentials" && (
+          <>
+            <p className="eyebrow gold">SET YOUR LOGIN</p>
+            <h2>Create username and password</h2>
+            <input
+              name="username"
+              value={form.username}
+              onChange={update}
+              placeholder="Enter your phone number as username"
+              inputMode="tel"
+            />
+            <input
+              name="password"
+              value={form.password}
+              onChange={update}
+              placeholder="Password"
+              type="password"
+            />
+            <input
+              name="confirmPassword"
+              value={form.confirmPassword}
+              onChange={update}
+              placeholder="Confirm password"
+              type="password"
+            />
+            <button
+              className="gold-button full"
+              onClick={completeSignup}
+              disabled={busy}
+            >
+              {busy ? "Creating..." : "Create account"} <Check size={17} />
+            </button>
+          </>
+        )}
+        {mode === "signin" && step !== "success" && (
+          <>
+            <p className="eyebrow gold">WELCOME BACK</p>
+            <h2>Sign in</h2>
+            <input
+              name="username"
+              value={form.username}
+              onChange={update}
+              placeholder="Enter your phone number as username"
+              inputMode="tel"
+            />
+            <input
+              name="password"
+              value={form.password}
+              onChange={update}
+              placeholder="Password"
+              type="password"
+            />
+            <button
+              className="gold-button full"
+              onClick={signIn}
+              disabled={busy}
+            >
+              {busy ? "Signing in..." : "Sign in"} <ArrowRight size={17} />
+            </button>
+            <button
+              className="text-button centered"
+              onClick={() => {
+                setMode("signup");
+                setStep("form");
+                setMessage("");
+              }}
+            >
+              Create a new account
+            </button>
+          </>
+        )}
+        {step === "success" && (
+          <>
+            <p className="eyebrow gold">SUCCESS</p>
+            <h2>Account ready</h2>
+            <p className="muted">{message}</p>
+            <button className="gold-button full" onClick={onClose}>
+              Continue
+            </button>
+          </>
+        )}
+        {message && step !== "success" && (
+          <p className="auth-message">{message}</p>
+        )}
+      </div>
+    </div>
+  );
+}
 
-const pageFromPath=()=>window.location.pathname.startsWith('/products')?'catalog':window.location.pathname.startsWith('/about')?'about':window.location.pathname.startsWith('/contact')?'contact':'home';
-const pathForPage={home:'/',catalog:'/products',about:'/about',contact:'/contact'};
-function App(){const [page,setPage]=useState(pageFromPath);const [productPage,setProductPage]=useState(null);const [cart,setCart]=useState([]);const [modal,setModal]=useState(null);const [user,setUser]=useState(()=>{try{return JSON.parse(localStorage.getItem('kanchkriti-user')||'null')}catch{return null}});const add=(product)=>setCart(items=>{const found=items.find(i=>i.product.id===product.id);return found?items.map(i=>i.product.id===product.id?{...i,qty:i.qty+1}:i):[...items,{product,qty:1}]});const update=(product,delta)=>setCart(items=>items.flatMap(i=>i.product.id===product.id?((i.qty+delta)>0?[{...i,qty:i.qty+delta}]:[]):[i]));const authenticated=(customer,token)=>{setUser(customer);localStorage.setItem('kanchkriti-user',JSON.stringify(customer));localStorage.setItem('kanchkriti-token',token)};const logout=()=>{if(window.confirm('Are you sure you want to log out?')){setUser(null);localStorage.removeItem('kanchkriti-user');localStorage.removeItem('kanchkriti-token')}};useEffect(()=>{const onPopState=()=>{setProductPage(null);setPage(pageFromPath())};window.addEventListener('popstate',onPopState);return()=>window.removeEventListener('popstate',onPopState)},[]);const nav=(p)=>{setProductPage(null);setPage(p);window.history.pushState({},'',pathForPage[p]);window.scrollTo({top:0,behavior:'smooth'})};const openProduct=(product)=>{setProductPage(product);window.history.pushState({},'',`/products/${product.id}`);window.scrollTo({top:0,behavior:'smooth'})};const backToProducts=()=>{setProductPage(null);setPage('catalog');window.history.pushState({},'',pathForPage.catalog);window.scrollTo({top:0,behavior:'smooth'})};return <><Header onNav={nav} overlay={false} cartCount={cart.reduce((s,i)=>s+i.qty,0)} onCart={()=>setModal('cart')} onLogin={()=>setModal('login')} currentUser={user} onLogout={logout}/><main>{productPage?<ProductPage product={productPage} onBack={backToProducts} onAdd={add}/>:<>{page==='home'&&<Home onNav={nav} onDetails={openProduct} onAdd={add}/>} {page==='catalog'&&<Catalog onDetails={openProduct} onAdd={add}/>} {page==='about'&&<About onNav={nav}/>} {page==='contact'&&<Contact/>}</>}</main><Footer onNav={nav}/>{modal==='cart'&&<Cart items={cart} onClose={()=>setModal(null)} onUpdate={update} onLogin={()=>setModal('login')}/>} {modal==='login'&&<LoginModal onClose={()=>setModal(null)} onAuthenticated={authenticated}/>}</>}
+function About({ onNav }) {
+  return (
+    <>
+      <PageHero
+        eyebrow="ABOUT KANCHKRITI"
+        title="Craft with"
+        accent="purpose."
+        description="Bringing the warmth of Indian handmade art into contemporary homes."
+      />
+      <section className="section content-page">
+        <div className="content-columns">
+          <div>
+            <h2>Our mission</h2>
+            <p>
+              To bring the warmth of Indian handmade art into contemporary homes
+              while creating meaningful opportunities for the people who make
+              it.
+            </p>
+            <h2>Our vision</h2>
+            <p>
+              A world where everyday spaces carry a little more story, colour
+              and human touch.
+            </p>
+          </div>
+          <div className="placeholder-card">
+            <span>✦</span>
+            <p>
+              CEO profile, CTO profile and team photographs will be added here
+              once the company provides the approved information.
+            </p>
+          </div>
+        </div>
+        <button className="outline-button" onClick={() => onNav("contact")}>
+          Talk to us <ArrowRight size={16} />
+        </button>
+      </section>
+    </>
+  );
+}
+function Contact() {
+  return (
+    <>
+      <PageHero
+        eyebrow="GET IN TOUCH"
+        title="Let’s make space"
+        accent="for beautiful things."
+        description="We would love to hear from you about your next handcrafted piece."
+      />
+      <section className="section content-page">
+        <div className="contact-grid">
+          <div>
+            <p className="muted">
+              Official contact details will be published here when confirmed by
+              Kanchkriti.
+            </p>
+            <div className="contact-line">
+              <Mail size={18} />
+              <span>Official Gmail — to be provided</span>
+            </div>
+            <div className="contact-line">
+              <Phone size={18} />
+              <span>Contact number — to be provided</span>
+            </div>
+            <div className="contact-line">
+              <span>⌖</span>
+              <span>Business address — to be provided</span>
+            </div>
+          </div>
+          <form className="contact-form" onSubmit={(e) => e.preventDefault()}>
+            <input placeholder="Your name" />
+            <input type="email" placeholder="Your email" />
+            <textarea rows="5" placeholder="How can we help?"></textarea>
+            <button className="gold-button">
+              Send enquiry <ArrowRight size={17} />
+            </button>
+          </form>
+        </div>
+      </section>
+    </>
+  );
+}
+function Footer({ onNav }) {
+  return (
+    <footer>
+      <div className="footer-main">
+        <Brand footer />
+        <p>Handcrafted mosaic art for modern spaces.</p>
+        <div className="footer-links">
+          <button onClick={() => onNav("catalog")}>Shop</button>
+          <button onClick={() => onNav("about")}>About</button>
+          <button onClick={() => onNav("contact")}>Contact</button>
+          <Instagram size={18} />
+        </div>
+      </div>
+      <div className="footer-bottom">
+        <span>© 2026 Kanchkriti. All rights reserved.</span>
+        <span>Made with care in India</span>
+      </div>
+    </footer>
+  );
+}
 
-createRoot(document.getElementById('root')).render(<App/>);
+function AdminPage() {
+  const [token, setToken] = useState(() => localStorage.getItem("kanchkriti-admin-token") || "");
+  const [login, setLogin] = useState({ phone: "", password: "" });
+  const [products, setProducts] = useState([]);
+  const [editing, setEditing] = useState(null);
+  const [form, setForm] = useState({ productId: "", name: "", category: "", description: "", price: "", stock: 0, cod: true, advancePaymentRequired: false, imageUrl: "" });
+  const [message, setMessage] = useState("");
+  const request = async (path, options = {}) => { const response = await fetch(`${API}${path}`, { ...options, headers: { Authorization: `Bearer ${token}`, ...(options.headers || {}) } }); const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.message || "Request failed"); return data; };
+  const load = async () => { try { const data = await request("/admin/products"); setProducts(data.products || []); } catch (error) { setMessage(error.message); } };
+  useEffect(() => { if (token) load(); }, [token]);
+  const signIn = async (event) => { event.preventDefault(); setMessage(""); try { const response = await fetch(`${API}/auth/admin/signin`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(login) }); const data = await response.json(); if (!response.ok) throw new Error(data.message); localStorage.setItem("kanchkriti-admin-token", data.token); setToken(data.token); } catch (error) { setMessage(error.message); } };
+  const save = async (event) => { event.preventDefault(); try { await request(editing ? `/admin/products/${editing}` : "/admin/products", { method: editing ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) }); setMessage("Product saved successfully."); setEditing(null); setForm({ productId: "", name: "", category: "", description: "", price: "", stock: 0, cod: true, advancePaymentRequired: false, imageUrl: "" }); load(); } catch (error) { setMessage(error.message); } };
+  const uploadImage = async (event) => { const file = event.target.files?.[0]; if (!file) return; const body = new FormData(); body.append("image", file); try { const data = await request("/admin/products/upload-image", { method: "POST", body }); setForm(current => ({ ...current, imageUrl: data.imageUrl })); setMessage("Image uploaded to Azure Storage."); } catch (error) { setMessage(error.message); } };
+  const editProduct = (product) => setForm({ productId: product.product_id, name: product.name, category: product.category, description: product.description, price: product.price ?? "", stock: product.stock, cod: Boolean(product.cod_enabled), advancePaymentRequired: Boolean(product.advance_payment_required), imageUrl: product.image_url || "" });
+  const remove = async (id) => { if (!window.confirm("Delete this product?")) return; try { await request(`/admin/products/${id}`, { method: "DELETE" }); load(); } catch (error) { setMessage(error.message); } };
+  if (!token) return <section className="section admin-panel"><p className="eyebrow gold">KANCHKRITI ADMIN</p><h1>Superadmin sign in</h1><form className="admin-form" onSubmit={signIn}><input value={login.phone} onChange={e => setLogin({ ...login, phone: e.target.value })} placeholder="Admin phone number" inputMode="tel"/><input value={login.password} onChange={e => setLogin({ ...login, password: e.target.value })} placeholder="Admin password" type="password"/><button className="gold-button" type="submit">Sign in</button></form>{message && <p className="auth-message">{message}</p>}</section>;
+  return <section className="section admin-panel"><div className="admin-heading"><div><p className="eyebrow gold">KANCHKRITI ADMIN</p><h1>Manage products</h1></div><button className="text-button" onClick={() => { localStorage.removeItem("kanchkriti-admin-token"); setToken(""); }}>Log out</button></div><form className="admin-form" onSubmit={save}><input value={form.productId} onChange={e => setForm({ ...form, productId: e.target.value })} placeholder="Product ID (optional for new product)" disabled={Boolean(editing)}/><input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="Product name" required/><input value={form.category} onChange={e => setForm({ ...form, category: e.target.value })} placeholder="Category" required/><textarea value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} placeholder="Product description" rows="4" required/><input value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} placeholder="Price (leave blank for price on request)" type="number" min="0" step="0.01"/><input value={form.stock} onChange={e => setForm({ ...form, stock: e.target.value })} placeholder="Stock" type="number" min="0"/><label><input checked={form.cod} onChange={e => setForm({ ...form, cod: e.target.checked })} type="checkbox"/> COD available</label><label><input checked={form.advancePaymentRequired} onChange={e => setForm({ ...form, advancePaymentRequired: e.target.checked })} type="checkbox"/> Advance payment required</label><label>Product image<input onChange={uploadImage} type="file" accept="image/jpeg,image/png,image/webp,image/gif"/></label>{form.imageUrl && <img className="admin-image-preview" src={form.imageUrl} alt="Product preview"/>}<div className="admin-actions"><button className="gold-button" type="submit">{editing ? "Update product" : "Add product"}</button>{editing && <button className="outline-button" type="button" onClick={() => { setEditing(null); setForm({ productId: "", name: "", category: "", description: "", price: "", stock: 0, cod: true, advancePaymentRequired: false, imageUrl: "" }); }}>Cancel</button>}</div></form>{message && <p className="auth-message">{message}</p>}<div className="admin-products">{products.map(product => <article className="admin-product-row" key={product.product_id}><div><strong>{product.name}</strong><small>{product.product_id} · {product.category}</small></div><div><button className="text-button" onClick={() => { setEditing(product.product_id); editProduct(product); }}>Edit</button><button className="text-button danger" onClick={() => remove(product.product_id)}>Delete</button></div></article>)}</div></section>;
+}
+
+const pageFromPath = () =>
+  window.location.pathname.startsWith("/products")
+    ? "catalog"
+    : window.location.pathname.startsWith("/about")
+      ? "about"
+    : window.location.pathname.startsWith("/contact")
+        ? "contact"
+        : window.location.pathname.startsWith("/admin")
+          ? "admin"
+        : "home";
+const pathForPage = {
+  home: "/",
+  catalog: "/products",
+  about: "/about",
+  contact: "/contact",
+};
+function App() {
+  const [page, setPage] = useState(pageFromPath);
+  const [productPage, setProductPage] = useState(null);
+  const [cart, setCart] = useState([]);
+  const [modal, setModal] = useState(null);
+  const [products, setProducts] = useState(PRODUCTS);
+  const [user, setUser] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("kanchkriti-user") || "null");
+    } catch {
+      return null;
+    }
+  });
+  const add = (product) =>
+    setCart((items) => {
+      const found = items.find((i) => i.product.id === product.id);
+      return found
+        ? items.map((i) =>
+            i.product.id === product.id ? { ...i, qty: i.qty + 1 } : i,
+          )
+        : [...items, { product, qty: 1 }];
+    });
+  const update = (product, delta) =>
+    setCart((items) =>
+      items.flatMap((i) =>
+        i.product.id === product.id
+          ? i.qty + delta > 0
+            ? [{ ...i, qty: i.qty + delta }]
+            : []
+          : [i],
+      ),
+    );
+  const authenticated = (customer, token) => {
+    setUser(customer);
+    localStorage.setItem("kanchkriti-user", JSON.stringify(customer));
+    localStorage.setItem("kanchkriti-token", token);
+  };
+  const logout = () => {
+    if (window.confirm("Are you sure you want to log out?")) {
+      setUser(null);
+      localStorage.removeItem("kanchkriti-user");
+      localStorage.removeItem("kanchkriti-token");
+    }
+  };
+  useEffect(() => {
+    fetch(`${API}/products`).then(response => response.json()).then(data => {
+      if (Array.isArray(data.products) && data.products.length) setProducts(data.products);
+    }).catch(() => {});
+  }, []);
+  useEffect(() => {
+    const onPopState = () => {
+      setProductPage(null);
+      setPage(pageFromPath());
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+  const nav = (p) => {
+    setProductPage(null);
+    setPage(p);
+    window.history.pushState({}, "", pathForPage[p]);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const openProduct = (product) => {
+    setProductPage(product);
+    window.history.pushState({}, "", `/products/${product.id}`);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const backToProducts = () => {
+    setProductPage(null);
+    setPage("catalog");
+    window.history.pushState({}, "", pathForPage.catalog);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  return (
+    <>
+      <Header
+        onNav={nav}
+        overlay={false}
+        cartCount={cart.reduce((s, i) => s + i.qty, 0)}
+        onCart={() => setModal("cart")}
+        onLogin={() => setModal("login")}
+        currentUser={user}
+        onLogout={logout}
+      />
+      <main>
+        {productPage ? (
+          <ProductPage
+            product={productPage}
+            onBack={backToProducts}
+            onAdd={add}
+          />
+        ) : (
+          <>
+            {page === "home" && (
+              <Home products={products} onNav={nav} onDetails={openProduct} onAdd={add} />
+            )}{" "}
+            {page === "catalog" && (
+              <Catalog products={products} onDetails={openProduct} onAdd={add} />
+            )}{" "}
+            {page === "about" && <About onNav={nav} />}{" "}
+            {page === "contact" && <Contact />}
+            {page === "admin" && <AdminPage />}
+          </>
+        )}
+      </main>
+      <Footer onNav={nav} />
+      {modal === "cart" && (
+        <Cart
+          items={cart}
+          onClose={() => setModal(null)}
+          onUpdate={update}
+          onLogin={() => setModal("login")}
+        />
+      )}{" "}
+      {modal === "login" && (
+        <LoginModal
+          onClose={() => setModal(null)}
+          onAuthenticated={authenticated}
+        />
+      )}
+    </>
+  );
+}
+
+createRoot(document.getElementById("root")).render(<App />);

@@ -20,6 +20,13 @@ CLIENT_ORIGIN=https://www.kanchkriti.com,https://kanchkriti.com
 BREVO_API_KEY=your-brevo-v3-api-key
 BREVO_SENDER_EMAIL=the-verified-sender-email
 BREVO_SENDER_NAME=Kanchkriti
+ADMIN_1_PHONE=8073387567
+ADMIN_1_PASSWORD=your-first-admin-password
+ADMIN_2_PHONE=7979848495
+ADMIN_2_PASSWORD=your-second-admin-password
+AZURE_STORAGE_CONNECTION_STRING=your-storage-connection-string
+AZURE_STORAGE_CONTAINER=product-images
+AZURE_STORAGE_PUBLIC_BASE_URL=https://yourstorageaccount.blob.core.windows.net/product-images
 ```
 
-Before deploying, run `database/email-auth-migration.sql` once in Azure SQL. Never put `BREVO_API_KEY`, database credentials, or `JWT_SECRET` in Vercel.
+Before deploying, run `database/email-auth-migration.sql` and `database/admin-products-migration.sql` once in Azure SQL. Never put `BREVO_API_KEY`, database credentials, admin passwords, storage connection strings, or `JWT_SECRET` in Vercel or GitHub.

@@ -6,6 +6,8 @@ import morgan from 'morgan';
 import sql from 'mssql';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import multer from 'multer';
+import { BlobServiceClient } from '@azure/storage-blob';
 
 const app = express();
 const port = Number(process.env.PORT || 4000);
@@ -15,6 +17,7 @@ app.use(helmet({ crossOriginResourcePolicy: false }));
 app.use(cors({ origin: (origin, callback) => !origin || allowedOrigins.includes(origin) ? callback(null, true) : callback(new Error('Origin is not allowed by CORS')), credentials: true }));
 app.use(express.json({ limit: '1mb' }));
 app.use(morgan('tiny'));
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 8 * 1024 * 1024 } });
 
 const products = [
   { id: 'lamp-collection', name: 'Colour Mosaic Lamp Collection', category: 'Mosaic Lamps', price: null, stock: 10, codEnabled: true, advancePaymentRequired: false },
@@ -34,6 +37,27 @@ const normalizePhone = phone => String(phone || '').replace(/[^0-9+]/g, '');
 const validPhone = phone => /^\+?[0-9]{10,15}$/.test(phone);
 const newOtp = () => String(Math.floor(100000 + Math.random() * 900000));
 const escapeHtml = value => String(value).replace(/[&<>'"]/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[character]));
+const adminUsers = [
+  { phone: process.env.ADMIN_1_PHONE || '8073387567', password: process.env.ADMIN_1_PASSWORD, name: 'Admin' },
+  { phone: process.env.ADMIN_2_PHONE || '7979848495', password: process.env.ADMIN_2_PASSWORD, name: 'Admin' }
+];
+let blobContainer;
+
+function getBlobContainer() {
+  if (!process.env.AZURE_STORAGE_CONNECTION_STRING) throw new Error('Azure Storage is not configured');
+  if (!blobContainer) blobContainer = BlobServiceClient.fromConnectionString(process.env.AZURE_STORAGE_CONNECTION_STRING).getContainerClient(process.env.AZURE_STORAGE_CONTAINER || 'product-images');
+  return blobContainer;
+}
+
+function requireAdmin(req, res, next) {
+  try {
+    const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+    const payload = jwt.verify(token, process.env.JWT_SECRET);
+    if (payload.role !== 'admin') return res.status(403).json({ message: 'Admin access required.' });
+    req.admin = payload;
+    next();
+  } catch { res.status(401).json({ message: 'Admin session expired. Please sign in again.' }); }
+}
 
 async function sendBrevoEmail({ to, name, subject, htmlContent }) {
   if (!process.env.BREVO_API_KEY || !process.env.BREVO_SENDER_EMAIL) throw new Error('Brevo email environment variables are not configured');
@@ -51,7 +75,64 @@ function welcomeEmail(name, username, customerId) {
 }
 
 app.get('/api/health', (req, res) => res.json({ ok: true, service: 'kanchkriti-api' }));
-app.get('/api/products', (req, res) => res.json({ products }));
+app.get('/api/products', async (req, res, next) => {
+  try {
+    const result = await getPool().then(pool => pool.request().query("SELECT product_id, name, category, description, price, stock, cod_enabled, advance_payment_required, image_url FROM dbo.StoreProducts WHERE is_active = 1 ORDER BY created_at DESC"));
+    const fallbackImages = { 'lamp-collection': 'mosaic-lamp-collection.png', 'madhubhani-pot': 'mosaic-pot-madhubani.png', 'mandala-pot': 'mosaic-pot-mandala.png', 'lucky-bamboo': 'mosaic-flower-pot.png' };
+    res.json({ products: result.recordset.map(product => ({ id: product.product_id, name: product.name, category: product.category, description: product.description, price: product.price == null ? null : Number(product.price), stock: product.stock, cod: Boolean(product.cod_enabled), advancePaymentRequired: Boolean(product.advance_payment_required), image: product.image_url || fallbackImages[product.product_id] })) });
+  } catch { res.json({ products }); }
+});
+
+app.post('/api/auth/admin/signin', async (req, res) => {
+  const phone = normalizePhone(req.body?.phone);
+  const password = String(req.body?.password || '');
+  const admin = adminUsers.find(user => user.phone === phone && user.password && user.password === password);
+  if (!admin) return res.status(401).json({ message: 'Invalid admin phone number or password.' });
+  res.json({ token: jwt.sign({ role: 'admin', phone: admin.phone, name: admin.name }, process.env.JWT_SECRET, { expiresIn: '8h' }), admin: { name: admin.name, phone: admin.phone } });
+});
+
+app.get('/api/admin/products', requireAdmin, async (req, res, next) => {
+  try { const result = await getPool().then(pool => pool.request().query('SELECT product_id, name, category, description, price, stock, cod_enabled, advance_payment_required, image_url, is_active FROM dbo.StoreProducts ORDER BY created_at DESC')); res.json({ products: result.recordset }); }
+  catch (error) { next(error); }
+});
+
+app.post('/api/admin/products/upload-image', requireAdmin, upload.single('image'), async (req, res, next) => {
+  try {
+    if (!req.file || !/^image\/(jpeg|png|webp|gif)$/.test(req.file.mimetype)) return res.status(400).json({ message: 'Upload a JPG, PNG, WEBP, or GIF image.' });
+    const container = getBlobContainer();
+    await container.createIfNotExists();
+    const safeName = req.file.originalname.replace(/[^a-zA-Z0-9._-]/g, '-');
+    const blob = container.getBlockBlobClient(`${Date.now()}-${safeName}`);
+    await blob.uploadData(req.file.buffer, { blobHTTPHeaders: { blobContentType: req.file.mimetype } });
+    res.json({ imageUrl: process.env.AZURE_STORAGE_PUBLIC_BASE_URL ? `${process.env.AZURE_STORAGE_PUBLIC_BASE_URL.replace(/\/$/, '')}/${blob.name}` : blob.url });
+  } catch (error) { next(error); }
+});
+
+app.post('/api/admin/products', requireAdmin, async (req, res, next) => {
+  try {
+    const productId = String(req.body?.productId || `product-${Date.now()}`).trim();
+    const name = String(req.body?.name || '').trim();
+    const category = String(req.body?.category || '').trim();
+    const description = String(req.body?.description || '').trim();
+    if (!productId || !name || !category || !description) return res.status(400).json({ message: 'Product ID, name, category, and description are required.' });
+    const pool = await getPool();
+    await pool.request().input('id', sql.NVarChar(100), productId).input('name', sql.NVarChar(200), name).input('category', sql.NVarChar(100), category).input('description', sql.NVarChar(2000), description).input('price', sql.Decimal(12, 2), req.body.price === '' || req.body.price == null ? null : Number(req.body.price)).input('stock', sql.Int, Number(req.body.stock || 0)).input('cod', sql.Bit, Boolean(req.body.cod)).input('advance', sql.Bit, Boolean(req.body.advancePaymentRequired)).input('imageUrl', sql.NVarChar(2048), String(req.body.imageUrl || '')).query("INSERT INTO dbo.StoreProducts (product_id, name, category, description, price, stock, cod_enabled, advance_payment_required, image_url) VALUES (@id, @name, @category, @description, @price, @stock, @cod, @advance, @imageUrl)");
+    res.status(201).json({ message: 'Product created successfully.' });
+  } catch (error) { next(error); }
+});
+
+app.put('/api/admin/products/:id', requireAdmin, async (req, res, next) => {
+  try {
+    const pool = await getPool();
+    await pool.request().input('id', sql.NVarChar(100), req.params.id).input('name', sql.NVarChar(200), String(req.body?.name || '').trim()).input('category', sql.NVarChar(100), String(req.body?.category || '').trim()).input('description', sql.NVarChar(2000), String(req.body?.description || '').trim()).input('price', sql.Decimal(12, 2), req.body.price === '' || req.body.price == null ? null : Number(req.body.price)).input('stock', sql.Int, Number(req.body.stock || 0)).input('cod', sql.Bit, Boolean(req.body.cod)).input('advance', sql.Bit, Boolean(req.body.advancePaymentRequired)).input('imageUrl', sql.NVarChar(2048), String(req.body.imageUrl || '')).query('UPDATE dbo.StoreProducts SET name=@name, category=@category, description=@description, price=@price, stock=@stock, cod_enabled=@cod, advance_payment_required=@advance, image_url=@imageUrl, updated_at=SYSUTCDATETIME() WHERE product_id=@id');
+    res.json({ message: 'Product updated successfully.' });
+  } catch (error) { next(error); }
+});
+
+app.delete('/api/admin/products/:id', requireAdmin, async (req, res, next) => {
+  try { await getPool().then(pool => pool.request().input('id', sql.NVarChar(100), req.params.id).query('UPDATE dbo.StoreProducts SET is_active=0, updated_at=SYSUTCDATETIME() WHERE product_id=@id')); res.json({ message: 'Product deleted successfully.' }); }
+  catch (error) { next(error); }
+});
 
 app.post('/api/auth/signup/request-otp', async (req, res, next) => {
   try {

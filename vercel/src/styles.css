@@ -68,3 +68,18 @@
 .account-menu button { width: 100%; padding: 9px 11px; text-align: left; font-size: 12px; }
 .account-menu button:hover { background: var(--cream); color: var(--green); }
 @media(max-width:850px){.welcome-user{display:none}}
+.admin-panel { min-height: 80vh; }
+.admin-panel h1 { font-size: clamp(42px, 6vw, 72px); }
+.admin-heading { display:flex; justify-content:space-between; align-items:end; margin-bottom:30px; }
+.admin-form { display:grid; gap:13px; max-width:720px; margin:24px 0 40px; }
+.admin-form input, .admin-form textarea { border:1px solid var(--line); background:#fff; padding:11px 13px; color:var(--ink); }
+.admin-form label { color:var(--muted); font-size:13px; }
+.admin-form label input[type="checkbox"] { margin-right:8px; }
+.admin-form label input[type="file"] { display:block; margin-top:7px; }
+.admin-actions { display:flex; gap:12px; }
+.admin-image-preview { width:140px; height:110px; object-fit:cover; border:1px solid var(--line); }
+.admin-products { border-top:1px solid var(--line); max-width:900px; }
+.admin-product-row { display:flex; justify-content:space-between; gap:20px; align-items:center; border-bottom:1px solid var(--line); padding:17px 0; }
+.admin-product-row small { display:block; color:var(--muted); font-size:11px; margin-top:4px; }
+.admin-product-row>div:last-child { display:flex; gap:14px; }
+.danger { color:#9b4b32; }
