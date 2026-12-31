@@ -17,7 +17,7 @@ app.use(helmet({ crossOriginResourcePolicy: false }));
 app.use(cors({ origin: (origin, callback) => !origin || allowedOrigins.includes(origin) ? callback(null, true) : callback(new Error('Origin is not allowed by CORS')), credentials: true }));
 app.use(express.json({ limit: '1mb' }));
 app.use(morgan('tiny'));
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 8 * 1024 * 1024 } });
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
 
 const products = [
   { id: 'lamp-collection', name: 'Colour Mosaic Lamp Collection', category: 'Mosaic Lamps', price: null, stock: 10, codEnabled: true, advancePaymentRequired: false },
