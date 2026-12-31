@@ -18,6 +18,41 @@ BEGIN
 END;
 GO
 
+IF COL_LENGTH('dbo.StoreProducts', 'is_deleted') IS NULL
+    ALTER TABLE dbo.StoreProducts ADD is_deleted BIT NOT NULL CONSTRAINT DF_StoreProducts_IsDeleted DEFAULT (0);
+GO
+
+IF COL_LENGTH('dbo.StoreProducts', 'is_created') IS NULL
+    ALTER TABLE dbo.StoreProducts ADD is_created BIT NOT NULL CONSTRAINT DF_StoreProducts_IsCreated DEFAULT (1);
+GO
+
+IF COL_LENGTH('dbo.StoreProducts', 'deleted_at') IS NULL
+    ALTER TABLE dbo.StoreProducts ADD deleted_at DATETIME2 NULL;
+GO
+
+UPDATE dbo.StoreProducts
+SET is_deleted = CASE WHEN is_active = 1 THEN 0 ELSE 1 END,
+    is_created = 1,
+    deleted_at = CASE WHEN is_active = 1 THEN NULL ELSE COALESCE(deleted_at, updated_at, created_at) END;
+GO
+
+IF OBJECT_ID('dbo.StoreProductImages', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.StoreProductImages (
+        image_id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+        product_id NVARCHAR(100) NOT NULL,
+        image_url NVARCHAR(2048) NOT NULL,
+        image_order INT NOT NULL CONSTRAINT DF_StoreProductImages_Order DEFAULT (1),
+        is_deleted BIT NOT NULL CONSTRAINT DF_StoreProductImages_IsDeleted DEFAULT (0),
+        created_at DATETIME2 NOT NULL CONSTRAINT DF_StoreProductImages_Created DEFAULT SYSUTCDATETIME()
+    );
+END;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_StoreProductImages_Product' AND object_id = OBJECT_ID('dbo.StoreProductImages'))
+    CREATE INDEX IX_StoreProductImages_Product ON dbo.StoreProductImages (product_id, is_deleted, image_order);
+GO
+
 -- Seed the current catalogue only when it is empty.
 IF NOT EXISTS (SELECT 1 FROM dbo.StoreProducts)
 BEGIN

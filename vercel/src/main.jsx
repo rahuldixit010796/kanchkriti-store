@@ -346,11 +346,13 @@ function Catalog({ onDetails, onAdd, products }) {
   const [sort, setSort] = useState("featured");
   const list = useMemo(
     () =>
-      products.filter(
-        (p) =>
-          (category === "All" || p.category === category) &&
-          p.name.toLowerCase().includes(query.toLowerCase()),
-      ).sort((a, b) => (sort === "name" ? a.name.localeCompare(b.name) : 0)),
+      products
+        .filter(
+          (p) =>
+            (category === "All" || p.category === category) &&
+            p.name.toLowerCase().includes(query.toLowerCase()),
+        )
+        .sort((a, b) => (sort === "name" ? a.name.localeCompare(b.name) : 0)),
     [query, category, sort],
   );
   return (
@@ -408,7 +410,8 @@ function ProductPage({ product, onBack, onAdd }) {
       </button>
       <div className="product-page-grid">
         <div className="product-page-image">
-            <img src={productImage(product)} alt={product.name} />
+          <img src={productImage(product)} alt={product.name} />
+          {product.images?.length > 1 && <div className="product-gallery">{product.images.map(image => <img key={image} src={image} alt={product.name} />)}</div>}
         </div>
         <div className="product-page-copy">
           <p className="eyebrow gold">{product.category}</p>
@@ -460,7 +463,7 @@ function Cart({ items, onClose, onUpdate, onLogin }) {
             <div className="cart-items">
               {items.map(({ product, qty }) => (
                 <div className="cart-item" key={product.id}>
-              <img src={productImage(product)} alt="" />
+                  <img src={productImage(product)} alt="" />
                   <div>
                     <b>{product.name}</b>
                     <span>{formatPrice(product.price)}</span>
@@ -887,22 +890,296 @@ function Footer({ onNav }) {
 }
 
 function AdminPage() {
-  const [token, setToken] = useState(() => localStorage.getItem("kanchkriti-admin-token") || "");
+  const [token, setToken] = useState(
+    () => localStorage.getItem("kanchkriti-admin-token") || "",
+  );
   const [login, setLogin] = useState({ phone: "", password: "" });
   const [products, setProducts] = useState([]);
   const [editing, setEditing] = useState(null);
-  const [form, setForm] = useState({ productId: "", name: "", category: "", description: "", price: "", stock: 0, cod: true, advancePaymentRequired: false, imageUrl: "" });
+  const emptyForm = {
+    productId: "",
+    name: "",
+    category: "",
+    description: "",
+    price: "",
+    stock: 0,
+    cod: true,
+    advancePaymentRequired: false,
+    imageUrls: [],
+  };
+  const [form, setForm] = useState(emptyForm);
   const [message, setMessage] = useState("");
-  const request = async (path, options = {}) => { const response = await fetch(`${API}${path}`, { ...options, headers: { Authorization: `Bearer ${token}`, ...(options.headers || {}) } }); const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.message || "Request failed"); return data; };
-  const load = async () => { try { const data = await request("/admin/products"); setProducts(data.products || []); } catch (error) { setMessage(error.message); } };
-  useEffect(() => { if (token) load(); }, [token]);
-  const signIn = async (event) => { event.preventDefault(); setMessage(""); try { const response = await fetch(`${API}/auth/admin/signin`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(login) }); const data = await response.json(); if (!response.ok) throw new Error(data.message); localStorage.setItem("kanchkriti-admin-token", data.token); setToken(data.token); } catch (error) { setMessage(error.message); } };
-  const save = async (event) => { event.preventDefault(); try { await request(editing ? `/admin/products/${editing}` : "/admin/products", { method: editing ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) }); setMessage("Product saved successfully."); setEditing(null); setForm({ productId: "", name: "", category: "", description: "", price: "", stock: 0, cod: true, advancePaymentRequired: false, imageUrl: "" }); load(); } catch (error) { setMessage(error.message); } };
-  const uploadImage = async (event) => { const file = event.target.files?.[0]; if (!file) return; const body = new FormData(); body.append("image", file); try { const data = await request("/admin/products/upload-image", { method: "POST", body }); setForm(current => ({ ...current, imageUrl: data.imageUrl })); setMessage("Image uploaded to Azure Storage."); } catch (error) { setMessage(error.message); } };
-  const editProduct = (product) => setForm({ productId: product.product_id, name: product.name, category: product.category, description: product.description, price: product.price ?? "", stock: product.stock, cod: Boolean(product.cod_enabled), advancePaymentRequired: Boolean(product.advance_payment_required), imageUrl: product.image_url || "" });
-  const remove = async (id) => { if (!window.confirm("Delete this product?")) return; try { await request(`/admin/products/${id}`, { method: "DELETE" }); setProducts(current => current.filter(product => product.product_id !== id)); setMessage("Product deleted successfully."); } catch (error) { setMessage(error.message); } };
-  if (!token) return <section className="section admin-panel"><p className="eyebrow gold">KANCHKRITI ADMIN</p><h1>Superadmin sign in</h1><form className="admin-form" onSubmit={signIn}><input value={login.phone} onChange={e => setLogin({ ...login, phone: e.target.value })} placeholder="Admin phone number" inputMode="tel"/><input value={login.password} onChange={e => setLogin({ ...login, password: e.target.value })} placeholder="Admin password" type="password"/><button className="gold-button" type="submit">Sign in</button></form>{message && <p className="auth-message">{message}</p>}</section>;
-  return <section className="section admin-panel"><div className="admin-heading"><div><p className="eyebrow gold">KANCHKRITI ADMIN</p><h1>Manage products</h1></div><button className="text-button" onClick={() => { localStorage.removeItem("kanchkriti-admin-token"); setToken(""); }}>Log out</button></div><form className="admin-form" onSubmit={save}><input value={form.productId} onChange={e => setForm({ ...form, productId: e.target.value })} placeholder="Product ID (optional for new product)" disabled={Boolean(editing)}/><input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="Product name" required/><input value={form.category} onChange={e => setForm({ ...form, category: e.target.value })} placeholder="Category" required/><textarea value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} placeholder="Product description" rows="4" required/><input value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} placeholder="Price (leave blank for price on request)" type="number" min="0" step="0.01"/><input value={form.stock} onChange={e => setForm({ ...form, stock: e.target.value })} placeholder="Stock" type="number" min="0"/><label><input checked={form.cod} onChange={e => setForm({ ...form, cod: e.target.checked })} type="checkbox"/> COD available</label><label><input checked={form.advancePaymentRequired} onChange={e => setForm({ ...form, advancePaymentRequired: e.target.checked })} type="checkbox"/> Advance payment required</label><label>Product image<input onChange={uploadImage} type="file" accept="image/jpeg,image/png,image/webp,image/gif"/></label>{form.imageUrl && <img className="admin-image-preview" src={form.imageUrl} alt="Product preview"/>}<div className="admin-actions"><button className="gold-button" type="submit">{editing ? "Update product" : "Add product"}</button>{editing && <button className="outline-button" type="button" onClick={() => { setEditing(null); setForm({ productId: "", name: "", category: "", description: "", price: "", stock: 0, cod: true, advancePaymentRequired: false, imageUrl: "" }); }}>Cancel</button>}</div></form>{message && <p className="auth-message">{message}</p>}<div className="admin-products">{products.map(product => <article className="admin-product-row" key={product.product_id}><div><strong>{product.name}</strong><small>{product.product_id} · {product.category}</small></div><div><button className="text-button" onClick={() => { setEditing(product.product_id); editProduct(product); }}>Edit</button><button className="text-button danger" onClick={() => remove(product.product_id)}>Delete</button></div></article>)}</div></section>;
+  const request = async (path, options = {}) => {
+    const response = await fetch(`${API}${path}`, {
+      ...options,
+      headers: { Authorization: `Bearer ${token}`, ...(options.headers || {}) },
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.message || "Request failed");
+    return data;
+  };
+  const load = async () => {
+    try {
+      const data = await request("/admin/products");
+      setProducts(data.products || []);
+    } catch (error) {
+      setMessage(error.message);
+    }
+  };
+  useEffect(() => {
+    if (token) load();
+  }, [token]);
+  const signIn = async (event) => {
+    event.preventDefault();
+    setMessage("");
+    try {
+      const response = await fetch(`${API}/auth/admin/signin`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(login),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message);
+      localStorage.setItem("kanchkriti-admin-token", data.token);
+      setToken(data.token);
+    } catch (error) {
+      setMessage(error.message);
+    }
+  };
+  const save = async (event) => {
+    event.preventDefault();
+    try {
+      await request(
+        editing ? `/admin/products/${editing}` : "/admin/products",
+        {
+          method: editing ? "PUT" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(form),
+        },
+      );
+      setMessage("Product saved successfully.");
+      setEditing(null);
+      setForm(emptyForm);
+      load();
+    } catch (error) {
+      setMessage(error.message);
+    }
+  };
+  const uploadImage = async (event) => {
+    const files = Array.from(event.target.files || []);
+    if (!files.length) return;
+    try {
+      let productId = form.productId;
+      if (!productId) {
+        const next = await request("/admin/products/next-id");
+        productId = next.productId;
+      }
+      const body = new FormData();
+      body.append("productId", productId);
+      body.append("productName", form.name);
+      files.slice(0, 5).forEach((file) => body.append("images", file));
+      const data = await request("/admin/products/upload-images", {
+        method: "POST",
+        body,
+      });
+      setForm((current) => ({
+        ...current,
+        productId,
+        imageUrls: data.imageUrls || [],
+      }));
+      setMessage(
+        `${data.imageUrls?.length || 0} image(s) uploaded to Azure Storage.`,
+      );
+    } catch (error) {
+      setMessage(error.message);
+    }
+  };
+  const editProduct = (product) =>
+    setForm({
+      productId: product.product_id,
+      name: product.name,
+      category: product.category,
+      description: product.description,
+      price: product.price ?? "",
+      stock: product.stock,
+      cod: Boolean(product.cod_enabled),
+      advancePaymentRequired: Boolean(product.advance_payment_required),
+      imageUrls:
+        product.images || (product.image_url ? [product.image_url] : []),
+    });
+  const remove = async (id) => {
+    if (!window.confirm("Delete this product?")) return;
+    try {
+      await request(`/admin/products/${id}`, { method: "DELETE" });
+      setProducts((current) =>
+        current.filter((product) => product.product_id !== id),
+      );
+      setMessage("Product deleted successfully.");
+    } catch (error) {
+      setMessage(error.message);
+    }
+  };
+  if (!token)
+    return (
+      <section className="section admin-panel">
+        <p className="eyebrow gold">KANCHKRITI ADMIN</p>
+        <h1>Superadmin sign in</h1>
+        <form className="admin-form" onSubmit={signIn}>
+          <input
+            value={login.phone}
+            onChange={(e) => setLogin({ ...login, phone: e.target.value })}
+            placeholder="Admin phone number"
+            inputMode="tel"
+          />
+          <input
+            value={login.password}
+            onChange={(e) => setLogin({ ...login, password: e.target.value })}
+            placeholder="Admin password"
+            type="password"
+          />
+          <button className="gold-button" type="submit">
+            Sign in
+          </button>
+        </form>
+        {message && <p className="auth-message">{message}</p>}
+      </section>
+    );
+  return (
+    <section className="section admin-panel">
+      <div className="admin-heading">
+        <div>
+          <p className="eyebrow gold">KANCHKRITI ADMIN</p>
+          <h1>Manage products</h1>
+        </div>
+        <button
+          className="text-button"
+          onClick={() => {
+            localStorage.removeItem("kanchkriti-admin-token");
+            setToken("");
+          }}
+        >
+          Log out
+        </button>
+      </div>
+      <form className="admin-form" onSubmit={save}>
+        <input
+          value={form.productId}
+          onChange={(e) => setForm({ ...form, productId: e.target.value })}
+          placeholder="Auto-generated 4-digit Product ID"
+          disabled={Boolean(editing)}
+        />
+        <input
+          value={form.name}
+          onChange={(e) => setForm({ ...form, name: e.target.value })}
+          placeholder="Product name"
+          required
+        />
+        <input
+          value={form.category}
+          onChange={(e) => setForm({ ...form, category: e.target.value })}
+          placeholder="Category"
+          required
+        />
+        <textarea
+          value={form.description}
+          onChange={(e) => setForm({ ...form, description: e.target.value })}
+          placeholder="Product description"
+          rows="4"
+          required
+        />
+        <input
+          value={form.price}
+          onChange={(e) => setForm({ ...form, price: e.target.value })}
+          placeholder="Price (leave blank for price on request)"
+          type="number"
+          min="0"
+          step="0.01"
+        />
+        <input
+          value={form.stock}
+          onChange={(e) => setForm({ ...form, stock: e.target.value })}
+          placeholder="Stock"
+          type="number"
+          min="0"
+        />
+        <label>
+          <input
+            checked={form.cod}
+            onChange={(e) => setForm({ ...form, cod: e.target.checked })}
+            type="checkbox"
+          />{" "}
+          COD available
+        </label>
+        <label>
+          <input
+            checked={form.advancePaymentRequired}
+            onChange={(e) =>
+              setForm({ ...form, advancePaymentRequired: e.target.checked })
+            }
+            type="checkbox"
+          />{" "}
+          Advance payment required
+        </label>
+        <label>
+          Product images (up to 5)
+          <input
+            onChange={uploadImage}
+            type="file"
+            multiple
+            accept="image/jpeg,image/png,image/webp,image/gif"
+          />
+        </label>
+        {form.imageUrls.length > 0 && <div className="admin-image-grid">{form.imageUrls.map(url => <img className="admin-image-preview" key={url} src={url} alt="Product preview" />)}</div>}
+        <div className="admin-actions">
+          <button className="gold-button" type="submit">
+            {editing ? "Update product" : "Add product"}
+          </button>
+          {editing && (
+            <button
+              className="outline-button"
+              type="button"
+              onClick={() => {
+                setEditing(null);
+                setForm(emptyForm);
+              }}
+            >
+              Cancel
+            </button>
+          )}
+        </div>
+      </form>
+      {message && <p className="auth-message">{message}</p>}
+      <div className="admin-products">
+        {products.map((product) => (
+          <article className="admin-product-row" key={product.product_id}>
+            <div>
+              <strong>{product.name}</strong>
+              <small>
+                {product.product_id} · {product.category}
+              </small>
+            </div>
+            <div>
+              <button
+                className="text-button"
+                onClick={() => {
+                  setEditing(product.product_id);
+                  editProduct(product);
+                }}
+              >
+                Edit
+              </button>
+              <button
+                className="text-button danger"
+                onClick={() => remove(product.product_id)}
+              >
+                Delete
+              </button>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
 }
 
 const pageFromPath = () =>
@@ -910,11 +1187,11 @@ const pageFromPath = () =>
     ? "catalog"
     : window.location.pathname.startsWith("/about")
       ? "about"
-    : window.location.pathname.startsWith("/contact")
+      : window.location.pathname.startsWith("/contact")
         ? "contact"
         : window.location.pathname.startsWith("/admin")
           ? "admin"
-        : "home";
+          : "home";
 const pathForPage = {
   home: "/",
   catalog: "/products",
@@ -966,9 +1243,13 @@ function App() {
     }
   };
   useEffect(() => {
-    fetch(`${API}/products`).then(response => response.json()).then(data => {
-      if (Array.isArray(data.products) && data.products.length) setProducts(data.products);
-    }).catch(() => {});
+    fetch(`${API}/products`)
+      .then((response) => response.json())
+      .then((data) => {
+        if (Array.isArray(data.products) && data.products.length)
+          setProducts(data.products);
+      })
+      .catch(() => {});
   }, []);
   useEffect(() => {
     const onPopState = () => {
@@ -1016,10 +1297,19 @@ function App() {
         ) : (
           <>
             {page === "home" && (
-              <Home products={products} onNav={nav} onDetails={openProduct} onAdd={add} />
+              <Home
+                products={products}
+                onNav={nav}
+                onDetails={openProduct}
+                onAdd={add}
+              />
             )}{" "}
             {page === "catalog" && (
-              <Catalog products={products} onDetails={openProduct} onAdd={add} />
+              <Catalog
+                products={products}
+                onDetails={openProduct}
+                onAdd={add}
+              />
             )}{" "}
             {page === "about" && <About onNav={nav} />}{" "}
             {page === "contact" && <Contact />}

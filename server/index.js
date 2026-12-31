@@ -49,6 +49,14 @@ function getBlobContainer() {
   return blobContainer;
 }
 
+const slugify = value => String(value || 'product').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80) || 'product';
+async function nextProductId(pool) {
+  const result = await pool.request().query("SELECT MAX(TRY_CONVERT(INT, product_id)) AS max_id FROM dbo.StoreProducts WHERE TRY_CONVERT(INT, product_id) BETWEEN 1000 AND 9999");
+  const next = Number(result.recordset[0]?.max_id || 999) + 1;
+  if (next > 9999) throw new Error('No four-digit product IDs are available.');
+  return String(next).padStart(4, '0');
+}
+
 function requireAdmin(req, res, next) {
   try {
     const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
@@ -77,9 +85,12 @@ function welcomeEmail(name, username, customerId) {
 app.get('/api/health', (req, res) => res.json({ ok: true, service: 'kanchkriti-api' }));
 app.get('/api/products', async (req, res, next) => {
   try {
-    const result = await getPool().then(pool => pool.request().query("SELECT product_id, name, category, description, price, stock, cod_enabled, advance_payment_required, image_url FROM dbo.StoreProducts WHERE is_active = 1 ORDER BY created_at DESC"));
+    const pool = await getPool();
+    const result = await pool.request().query("SELECT product_id, name, category, description, price, stock, cod_enabled, advance_payment_required, image_url FROM dbo.StoreProducts WHERE is_active = 1 AND is_deleted = 0 ORDER BY created_at DESC");
+    const images = await pool.request().query('SELECT product_id, image_url FROM dbo.StoreProductImages WHERE is_deleted = 0 ORDER BY product_id, image_order');
+    const grouped = images.recordset.reduce((map, image) => { (map[image.product_id] ||= []).push(image.image_url); return map; }, {});
     const fallbackImages = { 'lamp-collection': 'mosaic-lamp-collection.png', 'madhubhani-pot': 'mosaic-pot-madhubani.png', 'mandala-pot': 'mosaic-pot-mandala.png', 'lucky-bamboo': 'mosaic-flower-pot.png' };
-    res.json({ products: result.recordset.map(product => ({ id: product.product_id, name: product.name, category: product.category, description: product.description, price: product.price == null ? null : Number(product.price), stock: product.stock, cod: Boolean(product.cod_enabled), advancePaymentRequired: Boolean(product.advance_payment_required), image: product.image_url || fallbackImages[product.product_id] })) });
+    res.json({ products: result.recordset.map(product => ({ id: product.product_id, name: product.name, category: product.category, description: product.description, price: product.price == null ? null : Number(product.price), stock: product.stock, cod: Boolean(product.cod_enabled), advancePaymentRequired: Boolean(product.advance_payment_required), image: grouped[product.product_id]?.[0] || product.image_url || fallbackImages[product.product_id], images: grouped[product.product_id] || (product.image_url ? [product.image_url] : []) })) });
   } catch { res.json({ products }); }
 });
 
@@ -92,31 +103,41 @@ app.post('/api/auth/admin/signin', async (req, res) => {
 });
 
 app.get('/api/admin/products', requireAdmin, async (req, res, next) => {
-  try { const result = await getPool().then(pool => pool.request().query('SELECT product_id, name, category, description, price, stock, cod_enabled, advance_payment_required, image_url, is_active FROM dbo.StoreProducts WHERE is_active = 1 ORDER BY created_at DESC')); res.json({ products: result.recordset }); }
+  try { const pool = await getPool(); const result = await pool.request().query('SELECT product_id, name, category, description, price, stock, cod_enabled, advance_payment_required, image_url, is_active, is_deleted, is_created, created_at, deleted_at FROM dbo.StoreProducts WHERE is_active = 1 AND is_deleted = 0 ORDER BY created_at DESC'); const images = await pool.request().query('SELECT product_id, image_url FROM dbo.StoreProductImages WHERE is_deleted = 0 ORDER BY product_id, image_order'); const grouped = images.recordset.reduce((map, image) => { (map[image.product_id] ||= []).push(image.image_url); return map; }, {}); res.json({ products: result.recordset.map(product => ({ ...product, images: grouped[product.product_id] || (product.image_url ? [product.image_url] : []) })) }); }
   catch (error) { next(error); }
 });
 
-app.post('/api/admin/products/upload-image', requireAdmin, upload.single('image'), async (req, res, next) => {
+app.get('/api/admin/products/next-id', requireAdmin, async (req, res, next) => {
+  try { res.json({ productId: await nextProductId(await getPool()) }); } catch (error) { next(error); }
+});
+
+app.post('/api/admin/products/upload-images', requireAdmin, upload.array('images', 5), async (req, res, next) => {
   try {
-    if (!req.file || !/^image\/(jpeg|png|webp|gif)$/.test(req.file.mimetype)) return res.status(400).json({ message: 'Upload a JPG, PNG, WEBP, or GIF image.' });
+    if (!req.files?.length || req.files.length > 5 || req.files.some(file => !/^image\/(jpeg|png|webp|gif)$/.test(file.mimetype))) return res.status(400).json({ message: 'Upload between 1 and 5 JPG, PNG, WEBP, or GIF images.' });
+    const productId = String(req.body?.productId || '').trim();
+    const productName = String(req.body?.productName || '').trim();
+    if (!/^\d{4}$/.test(productId) || !productName) return res.status(400).json({ message: 'A four-digit product ID and product name are required before uploading images.' });
     const container = getBlobContainer();
     await container.createIfNotExists();
-    const safeName = req.file.originalname.replace(/[^a-zA-Z0-9._-]/g, '-');
-    const blob = container.getBlockBlobClient(`${Date.now()}-${safeName}`);
-    await blob.uploadData(req.file.buffer, { blobHTTPHeaders: { blobContentType: req.file.mimetype } });
-    res.json({ imageUrl: process.env.AZURE_STORAGE_PUBLIC_BASE_URL ? `${process.env.AZURE_STORAGE_PUBLIC_BASE_URL.replace(/\/$/, '')}/${blob.name}` : blob.url });
+    const folder = `product/${productId}_${slugify(productName)}`;
+    const imageUrls = [];
+    for (const [index, file] of req.files.entries()) { const safeName = file.originalname.replace(/[^a-zA-Z0-9._-]/g, '-'); const blob = container.getBlockBlobClient(`${folder}/${String(index + 1).padStart(2, '0')}-${Date.now()}-${safeName}`); await blob.uploadData(file.buffer, { blobHTTPHeaders: { blobContentType: file.mimetype } }); imageUrls.push(process.env.AZURE_STORAGE_PUBLIC_BASE_URL ? `${process.env.AZURE_STORAGE_PUBLIC_BASE_URL.replace(/\/$/, '')}/${blob.name}` : blob.url); }
+    res.json({ imageUrls });
   } catch (error) { next(error); }
 });
 
 app.post('/api/admin/products', requireAdmin, async (req, res, next) => {
   try {
-    const productId = String(req.body?.productId || `product-${Date.now()}`).trim();
+    const productId = String(req.body?.productId || '').trim() || await nextProductId(pool);
     const name = String(req.body?.name || '').trim();
     const category = String(req.body?.category || '').trim();
     const description = String(req.body?.description || '').trim();
     if (!productId || !name || !category || !description) return res.status(400).json({ message: 'Product ID, name, category, and description are required.' });
     const pool = await getPool();
-    await pool.request().input('id', sql.NVarChar(100), productId).input('name', sql.NVarChar(200), name).input('category', sql.NVarChar(100), category).input('description', sql.NVarChar(2000), description).input('price', sql.Decimal(12, 2), req.body.price === '' || req.body.price == null ? null : Number(req.body.price)).input('stock', sql.Int, Number(req.body.stock || 0)).input('cod', sql.Bit, Boolean(req.body.cod)).input('advance', sql.Bit, Boolean(req.body.advancePaymentRequired)).input('imageUrl', sql.NVarChar(2048), String(req.body.imageUrl || '')).query("INSERT INTO dbo.StoreProducts (product_id, name, category, description, price, stock, cod_enabled, advance_payment_required, image_url) VALUES (@id, @name, @category, @description, @price, @stock, @cod, @advance, @imageUrl)");
+    if (!/^\d{4}$/.test(productId)) return res.status(400).json({ message: 'New products must use a four-digit product ID.' });
+    const imageUrls = Array.isArray(req.body.imageUrls) ? req.body.imageUrls.slice(0, 5) : [];
+    await pool.request().input('id', sql.NVarChar(100), productId).input('name', sql.NVarChar(200), name).input('category', sql.NVarChar(100), category).input('description', sql.NVarChar(2000), description).input('price', sql.Decimal(12, 2), req.body.price === '' || req.body.price == null ? null : Number(req.body.price)).input('stock', sql.Int, Number(req.body.stock || 0)).input('cod', sql.Bit, Boolean(req.body.cod)).input('advance', sql.Bit, Boolean(req.body.advancePaymentRequired)).input('imageUrl', sql.NVarChar(2048), imageUrls[0] || String(req.body.imageUrl || '')).query("INSERT INTO dbo.StoreProducts (product_id, name, category, description, price, stock, cod_enabled, advance_payment_required, image_url, is_active, is_deleted, is_created) VALUES (@id, @name, @category, @description, @price, @stock, @cod, @advance, @imageUrl, 1, 0, 1)");
+    for (const [index, imageUrl] of imageUrls.entries()) await pool.request().input('productId', sql.NVarChar(100), productId).input('imageUrl', sql.NVarChar(2048), imageUrl).input('order', sql.Int, index + 1).query('INSERT INTO dbo.StoreProductImages (product_id, image_url, image_order) VALUES (@productId, @imageUrl, @order)');
     res.status(201).json({ message: 'Product created successfully.' });
   } catch (error) { next(error); }
 });
@@ -124,13 +145,15 @@ app.post('/api/admin/products', requireAdmin, async (req, res, next) => {
 app.put('/api/admin/products/:id', requireAdmin, async (req, res, next) => {
   try {
     const pool = await getPool();
-    await pool.request().input('id', sql.NVarChar(100), req.params.id).input('name', sql.NVarChar(200), String(req.body?.name || '').trim()).input('category', sql.NVarChar(100), String(req.body?.category || '').trim()).input('description', sql.NVarChar(2000), String(req.body?.description || '').trim()).input('price', sql.Decimal(12, 2), req.body.price === '' || req.body.price == null ? null : Number(req.body.price)).input('stock', sql.Int, Number(req.body.stock || 0)).input('cod', sql.Bit, Boolean(req.body.cod)).input('advance', sql.Bit, Boolean(req.body.advancePaymentRequired)).input('imageUrl', sql.NVarChar(2048), String(req.body.imageUrl || '')).query('UPDATE dbo.StoreProducts SET name=@name, category=@category, description=@description, price=@price, stock=@stock, cod_enabled=@cod, advance_payment_required=@advance, image_url=@imageUrl, updated_at=SYSUTCDATETIME() WHERE product_id=@id');
+    const imageUrls = Array.isArray(req.body.imageUrls) ? req.body.imageUrls.slice(0, 5) : [];
+    await pool.request().input('id', sql.NVarChar(100), req.params.id).input('name', sql.NVarChar(200), String(req.body?.name || '').trim()).input('category', sql.NVarChar(100), String(req.body?.category || '').trim()).input('description', sql.NVarChar(2000), String(req.body?.description || '').trim()).input('price', sql.Decimal(12, 2), req.body.price === '' || req.body.price == null ? null : Number(req.body.price)).input('stock', sql.Int, Number(req.body.stock || 0)).input('cod', sql.Bit, Boolean(req.body.cod)).input('advance', sql.Bit, Boolean(req.body.advancePaymentRequired)).input('imageUrl', sql.NVarChar(2048), imageUrls[0] || String(req.body.imageUrl || '')).query('UPDATE dbo.StoreProducts SET name=@name, category=@category, description=@description, price=@price, stock=@stock, cod_enabled=@cod, advance_payment_required=@advance, image_url=@imageUrl, updated_at=SYSUTCDATETIME() WHERE product_id=@id AND is_deleted=0');
+    if (imageUrls.length) { await pool.request().input('id', sql.NVarChar(100), req.params.id).query('UPDATE dbo.StoreProductImages SET is_deleted=1 WHERE product_id=@id'); for (const [index, imageUrl] of imageUrls.entries()) await pool.request().input('productId', sql.NVarChar(100), req.params.id).input('imageUrl', sql.NVarChar(2048), imageUrl).input('order', sql.Int, index + 1).query('INSERT INTO dbo.StoreProductImages (product_id, image_url, image_order) VALUES (@productId, @imageUrl, @order)'); }
     res.json({ message: 'Product updated successfully.' });
   } catch (error) { next(error); }
 });
 
 app.delete('/api/admin/products/:id', requireAdmin, async (req, res, next) => {
-  try { await getPool().then(pool => pool.request().input('id', sql.NVarChar(100), req.params.id).query('UPDATE dbo.StoreProducts SET is_active=0, updated_at=SYSUTCDATETIME() WHERE product_id=@id')); res.json({ message: 'Product deleted successfully.' }); }
+  try { await getPool().then(pool => pool.request().input('id', sql.NVarChar(100), req.params.id).query('UPDATE dbo.StoreProducts SET is_active=0, is_deleted=1, deleted_at=SYSUTCDATETIME(), updated_at=SYSUTCDATETIME() WHERE product_id=@id')); res.json({ message: 'Product deleted successfully.' }); }
   catch (error) { next(error); }
 });
 
