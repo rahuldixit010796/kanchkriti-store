@@ -1203,7 +1203,7 @@ function App() {
   const [productPage, setProductPage] = useState(null);
   const [cart, setCart] = useState([]);
   const [modal, setModal] = useState(null);
-  const [products, setProducts] = useState(PRODUCTS);
+  const [products, setProducts] = useState([]);
   const [user, setUser] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem("kanchkriti-user") || "null");
@@ -1243,7 +1243,7 @@ function App() {
     }
   };
   useEffect(() => {
-    fetch(`${API}/products`)
+    fetch(`${API}/products`, { cache: "no-store" })
       .then((response) => response.json())
       .then((data) => {
         if (Array.isArray(data.products) && data.products.length)
