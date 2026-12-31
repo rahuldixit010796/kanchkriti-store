@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  ArrowLeft,
   ArrowRight,
   Check,
   ChevronDown,
@@ -71,7 +72,16 @@ const formatPrice = (value) =>
   value == null ? "Price on request" : `₹${value.toLocaleString("en-IN")}`;
 
 const productImage = (product) =>
-  product.image?.startsWith("http") ? product.image : `${A}${product.image}`;
+  product.image?.startsWith("http")
+    ? product.image
+    : product.image
+      ? `${A}${product.image}`
+      : `${A}brand-hero.png`;
+
+const imageUrls = (images, fallback) =>
+  (images?.length ? images : [fallback]).map((image) =>
+    image?.startsWith("http") || image?.startsWith("/") ? image : `${A}${image}`,
+  );
 
 function BrandMark() {
   return (
@@ -258,7 +268,65 @@ function PageHero({ eyebrow, title, accent, description }) {
     </section>
   );
 }
-function Home({ onNav, onDetails, onAdd, products }) {
+
+function ImageSlider({ images, alt, className = "" }) {
+  const slides = images?.length ? images : [`${A}brand-hero.png`];
+  const [index, setIndex] = useState(0);
+
+  useEffect(() => {
+    setIndex(0);
+  }, [slides.length]);
+
+  useEffect(() => {
+    if (slides.length < 2) return undefined;
+    const timer = window.setInterval(
+      () => setIndex((current) => (current + 1) % slides.length),
+      10000,
+    );
+    return () => window.clearInterval(timer);
+  }, [slides.length]);
+
+  const move = (direction) =>
+    setIndex(
+      (current) => (current + direction + slides.length) % slides.length,
+    );
+
+  return (
+    <div className={`image-slider ${className}`}>
+      <img src={slides[index]} alt={alt} />
+      {slides.length > 1 && (
+        <>
+          <button
+            className="image-slider-arrow image-slider-arrow-left"
+            onClick={() => move(-1)}
+            aria-label="Previous image"
+          >
+            <ArrowLeft size={20} />
+          </button>
+          <button
+            className="image-slider-arrow image-slider-arrow-right"
+            onClick={() => move(1)}
+            aria-label="Next image"
+          >
+            <ArrowRight size={20} />
+          </button>
+          <div className="image-slider-dots" aria-label="Image selection">
+            {slides.map((slide, slideIndex) => (
+              <button
+                key={`${slide}-${slideIndex}`}
+                className={slideIndex === index ? "active" : ""}
+                onClick={() => setIndex(slideIndex)}
+                aria-label={`Show image ${slideIndex + 1}`}
+              />
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function Home({ onNav, onDetails, onAdd, products, heroImages }) {
   return (
     <>
       <section className="hero">
@@ -278,8 +346,8 @@ function Home({ onNav, onDetails, onAdd, products }) {
           </button>
         </div>
         <div className="hero-visual">
-          <img
-            src={`${A}brand-hero.png`}
+          <ImageSlider
+            images={heroImages}
             alt="Kanchkriti handcrafted mosaic collection"
           />
         </div>
@@ -410,8 +478,10 @@ function ProductPage({ product, onBack, onAdd }) {
       </button>
       <div className="product-page-grid">
         <div className="product-page-image">
-          <img src={productImage(product)} alt={product.name} />
-          {product.images?.length > 1 && <div className="product-gallery">{product.images.map(image => <img key={image} src={image} alt={product.name} />)}</div>}
+          <ImageSlider
+            images={imageUrls(product.images, productImage(product))}
+            alt={product.name}
+          />
         </div>
         <div className="product-page-copy">
           <p className="eyebrow gold">{product.category}</p>
@@ -895,6 +965,7 @@ function AdminPage() {
   );
   const [login, setLogin] = useState({ phone: "", password: "" });
   const [products, setProducts] = useState([]);
+  const [heroImages, setHeroImages] = useState([]);
   const [editing, setEditing] = useState(null);
   const emptyForm = {
     productId: "",
@@ -922,6 +993,8 @@ function AdminPage() {
     try {
       const data = await request("/admin/products");
       setProducts(data.products || []);
+      const heroData = await request("/admin/hero-images");
+      setHeroImages(heroData.images || []);
     } catch (error) {
       setMessage(error.message);
     }
@@ -966,8 +1039,13 @@ function AdminPage() {
     }
   };
   const uploadImage = async (event) => {
-    const files = Array.from(event.target.files || []);
-    if (!files.length) return;
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (form.imageUrls.length >= 5) {
+      setMessage("A product can have up to 5 images.");
+      return;
+    }
     try {
       let productId = form.productId;
       if (!productId) {
@@ -977,7 +1055,7 @@ function AdminPage() {
       const body = new FormData();
       body.append("productId", productId);
       body.append("productName", form.name);
-      files.slice(0, 5).forEach((file) => body.append("images", file));
+      body.append("images", file);
       const data = await request("/admin/products/upload-images", {
         method: "POST",
         body,
@@ -985,11 +1063,35 @@ function AdminPage() {
       setForm((current) => ({
         ...current,
         productId,
-        imageUrls: data.imageUrls || [],
+        imageUrls: [...current.imageUrls, ...(data.imageUrls || [])].slice(0, 5),
       }));
       setMessage(
         `${data.imageUrls?.length || 0} image(s) uploaded to Azure Storage.`,
       );
+    } catch (error) {
+      setMessage(error.message);
+    }
+  };
+  const uploadHeroImage = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (heroImages.length >= 7) {
+      setMessage("The home hero can have up to 7 images.");
+      return;
+    }
+    try {
+      const body = new FormData();
+      body.append("image", file);
+      const data = await request("/admin/hero-images/upload", {
+        method: "POST",
+        body,
+      });
+      setHeroImages((current) => [
+        ...current,
+        { image_id: `new-${Date.now()}`, image_url: data.imageUrl },
+      ]);
+      setMessage("Home hero image uploaded to Azure Storage.");
     } catch (error) {
       setMessage(error.message);
     }
@@ -1122,14 +1224,56 @@ function AdminPage() {
         </label>
         <label>
           Product images (up to 5)
-          <input
-            onChange={uploadImage}
-            type="file"
-            multiple
-            accept="image/jpeg,image/png,image/webp,image/gif"
-          />
         </label>
-        {form.imageUrls.length > 0 && <div className="admin-image-grid">{form.imageUrls.map(url => <img className="admin-image-preview" key={url} src={url} alt="Product preview" />)}</div>}
+        <div className="admin-image-slot-grid">
+          {Array.from({ length: Math.min(5, Math.max(1, form.imageUrls.length + 1)) }).map((_, index) => {
+            const image = form.imageUrls[index];
+            return image ? (
+              <div className="admin-image-slot" key={image}>
+                <img
+                  src={image.startsWith("http") ? image : `${A}${image}`}
+                  alt={`Product image ${index + 1}`}
+                />
+                <span>{index + 1}</span>
+              </div>
+            ) : (
+              <label className="admin-image-slot admin-image-add" key={`empty-${index}`}>
+                <Plus size={30} />
+                <small>Add image {index + 1}</small>
+                <input
+                  onChange={uploadImage}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                />
+              </label>
+            );
+          })}
+        </div>
+        <p className="admin-help">Each image is uploaded separately to Azure Blob Storage.</p>
+        <label>Home hero images (up to 7; changes every 10 seconds)</label>
+        <div className="admin-image-slot-grid">
+          {heroImages.map((image, index) => (
+            <div className="admin-image-slot" key={image.image_id || image.image_url}>
+              <img
+                src={image.image_url.startsWith("http") ? image.image_url : `${A}${image.image_url}`}
+                alt={`Home hero image ${index + 1}`}
+              />
+              <span>{index + 1}</span>
+            </div>
+          ))}
+          {heroImages.length < 7 && (
+            <label className="admin-image-slot admin-image-add">
+              <Plus size={30} />
+              <small>Add hero image</small>
+              <input
+                onChange={uploadHeroImage}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+              />
+            </label>
+          )}
+        </div>
+        <p className="admin-help">Upload 6–7 images for a rotating home hero. The original brand hero remains the fallback.</p>
         <div className="admin-actions">
           <button className="gold-button" type="submit">
             {editing ? "Update product" : "Add product"}
@@ -1204,6 +1348,7 @@ function App() {
   const [cart, setCart] = useState([]);
   const [modal, setModal] = useState(null);
   const [products, setProducts] = useState([]);
+  const [heroImages, setHeroImages] = useState([`${A}brand-hero.png`]);
   const [user, setUser] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem("kanchkriti-user") || "null");
@@ -1248,6 +1393,13 @@ function App() {
       .then((data) => {
         if (Array.isArray(data.products) && data.products.length)
           setProducts(data.products);
+      })
+      .catch(() => {});
+    fetch(`${API}/hero-images`, { cache: "no-store" })
+      .then((response) => response.json())
+      .then((data) => {
+        if (Array.isArray(data.images) && data.images.length)
+          setHeroImages(data.images);
       })
       .catch(() => {});
   }, []);
@@ -1299,6 +1451,7 @@ function App() {
             {page === "home" && (
               <Home
                 products={products}
+                heroImages={heroImages}
                 onNav={nav}
                 onDetails={openProduct}
                 onAdd={add}

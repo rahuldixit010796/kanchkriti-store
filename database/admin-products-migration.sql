@@ -18,6 +18,24 @@ BEGIN
 END;
 GO
 
+-- Home hero slideshow images. Uploads are stored in Azure Blob Storage and
+-- their public URLs are kept here in display order.
+IF OBJECT_ID('dbo.HeroImages', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.HeroImages (
+        image_id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+        image_url NVARCHAR(2048) NOT NULL,
+        image_order INT NOT NULL CONSTRAINT DF_HeroImages_Order DEFAULT (1),
+        is_deleted BIT NOT NULL CONSTRAINT DF_HeroImages_IsDeleted DEFAULT (0),
+        created_at DATETIME2 NOT NULL CONSTRAINT DF_HeroImages_Created DEFAULT SYSUTCDATETIME()
+    );
+END;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_HeroImages_ActiveOrder' AND object_id = OBJECT_ID('dbo.HeroImages'))
+    CREATE INDEX IX_HeroImages_ActiveOrder ON dbo.HeroImages (is_deleted, image_order, image_id);
+GO
+
 IF COL_LENGTH('dbo.StoreProducts', 'is_deleted') IS NULL
     ALTER TABLE dbo.StoreProducts ADD is_deleted BIT NOT NULL CONSTRAINT DF_StoreProducts_IsDeleted DEFAULT (0);
 GO

@@ -94,6 +94,16 @@ app.get('/api/products', async (req, res, next) => {
   } catch { res.json({ products }); }
 });
 
+app.get('/api/hero-images', async (req, res) => {
+  try {
+    const pool = await getPool();
+    const result = await pool.request().query('SELECT image_url FROM dbo.HeroImages WHERE is_deleted = 0 ORDER BY image_order, image_id');
+    res.json({ images: result.recordset.map(image => image.image_url) });
+  } catch {
+    res.json({ images: [] });
+  }
+});
+
 app.post('/api/auth/admin/signin', async (req, res) => {
   const phone = normalizePhone(req.body?.phone);
   const password = String(req.body?.password || '');
@@ -111,6 +121,14 @@ app.get('/api/admin/products/next-id', requireAdmin, async (req, res, next) => {
   try { res.json({ productId: await nextProductId(await getPool()) }); } catch (error) { next(error); }
 });
 
+app.get('/api/admin/hero-images', requireAdmin, async (req, res, next) => {
+  try {
+    const pool = await getPool();
+    const result = await pool.request().query('SELECT image_id, image_url, image_order, created_at FROM dbo.HeroImages WHERE is_deleted = 0 ORDER BY image_order, image_id');
+    res.json({ images: result.recordset });
+  } catch (error) { next(error); }
+});
+
 app.post('/api/admin/products/upload-images', requireAdmin, upload.array('images', 5), async (req, res, next) => {
   try {
     if (!req.files?.length || req.files.length > 5 || req.files.some(file => !/^image\/(jpeg|png|webp|gif)$/.test(file.mimetype))) return res.status(400).json({ message: 'Upload between 1 and 5 JPG, PNG, WEBP, or GIF images.' });
@@ -119,6 +137,7 @@ app.post('/api/admin/products/upload-images', requireAdmin, upload.array('images
     if (!/^\d{4}$/.test(productId) || !productName) return res.status(400).json({ message: 'A four-digit product ID and product name are required before uploading images.' });
     const container = getBlobContainer();
     await container.createIfNotExists();
+    await container.setAccessPolicy('blob');
     const folder = `product/${productId}_${slugify(productName)}`;
     const imageUrls = [];
     for (const [index, file] of req.files.entries()) { const safeName = file.originalname.replace(/[^a-zA-Z0-9._-]/g, '-'); const blob = container.getBlockBlobClient(`${folder}/${String(index + 1).padStart(2, '0')}-${Date.now()}-${safeName}`); await blob.uploadData(file.buffer, { blobHTTPHeaders: { blobContentType: file.mimetype } }); imageUrls.push(process.env.AZURE_STORAGE_PUBLIC_BASE_URL ? `${process.env.AZURE_STORAGE_PUBLIC_BASE_URL.replace(/\/$/, '')}/${blob.name}` : blob.url); }
@@ -126,14 +145,40 @@ app.post('/api/admin/products/upload-images', requireAdmin, upload.array('images
   } catch (error) { next(error); }
 });
 
+app.post('/api/admin/hero-images/upload', requireAdmin, upload.single('image'), async (req, res, next) => {
+  try {
+    if (!req.file || !/^image\/(jpeg|png|webp|gif)$/.test(req.file.mimetype)) return res.status(400).json({ message: 'Upload a JPG, PNG, WEBP, or GIF image.' });
+    const pool = await getPool();
+    const countResult = await pool.request().query('SELECT COUNT(*) AS total FROM dbo.HeroImages WHERE is_deleted = 0');
+    if (Number(countResult.recordset[0]?.total || 0) >= 7) return res.status(400).json({ message: 'You can upload up to 7 home hero images.' });
+    const container = getBlobContainer();
+    await container.createIfNotExists();
+    await container.setAccessPolicy('blob');
+    const safeName = req.file.originalname.replace(/[^a-zA-Z0-9._-]/g, '-');
+    const imageOrder = Number(countResult.recordset[0]?.total || 0) + 1;
+    const blob = container.getBlockBlobClient(`hero/${String(imageOrder).padStart(2, '0')}-${Date.now()}-${safeName}`);
+    await blob.uploadData(req.file.buffer, { blobHTTPHeaders: { blobContentType: req.file.mimetype } });
+    const imageUrl = process.env.AZURE_STORAGE_PUBLIC_BASE_URL ? `${process.env.AZURE_STORAGE_PUBLIC_BASE_URL.replace(/\/$/, '')}/${blob.name}` : blob.url;
+    await pool.request().input('imageUrl', sql.NVarChar(2048), imageUrl).input('imageOrder', sql.Int, imageOrder).query('INSERT INTO dbo.HeroImages (image_url, image_order) VALUES (@imageUrl, @imageOrder)');
+    res.status(201).json({ imageUrl });
+  } catch (error) { next(error); }
+});
+
+app.delete('/api/admin/hero-images/:id', requireAdmin, async (req, res, next) => {
+  try {
+    await getPool().then(pool => pool.request().input('id', sql.Int, Number(req.params.id)).query('UPDATE dbo.HeroImages SET is_deleted = 1 WHERE image_id = @id'));
+    res.json({ message: 'Hero image deleted successfully.' });
+  } catch (error) { next(error); }
+});
+
 app.post('/api/admin/products', requireAdmin, async (req, res, next) => {
   try {
+    const pool = await getPool();
     const productId = String(req.body?.productId || '').trim() || await nextProductId(pool);
     const name = String(req.body?.name || '').trim();
     const category = String(req.body?.category || '').trim();
     const description = String(req.body?.description || '').trim();
     if (!productId || !name || !category || !description) return res.status(400).json({ message: 'Product ID, name, category, and description are required.' });
-    const pool = await getPool();
     if (!/^\d{4}$/.test(productId)) return res.status(400).json({ message: 'New products must use a four-digit product ID.' });
     const imageUrls = Array.isArray(req.body.imageUrls) ? req.body.imageUrls.slice(0, 5) : [];
     await pool.request().input('id', sql.NVarChar(100), productId).input('name', sql.NVarChar(200), name).input('category', sql.NVarChar(100), category).input('description', sql.NVarChar(2000), description).input('price', sql.Decimal(12, 2), req.body.price === '' || req.body.price == null ? null : Number(req.body.price)).input('stock', sql.Int, Number(req.body.stock || 0)).input('cod', sql.Bit, Boolean(req.body.cod)).input('advance', sql.Bit, Boolean(req.body.advancePaymentRequired)).input('imageUrl', sql.NVarChar(2048), imageUrls[0] || String(req.body.imageUrl || '')).query("INSERT INTO dbo.StoreProducts (product_id, name, category, description, price, stock, cod_enabled, advance_payment_required, image_url, is_active, is_deleted, is_created) VALUES (@id, @name, @category, @description, @price, @stock, @cod, @advance, @imageUrl, 1, 0, 1)");
