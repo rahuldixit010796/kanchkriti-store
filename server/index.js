@@ -197,6 +197,17 @@ app.put('/api/admin/products/:id', requireAdmin, async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
+app.put('/api/admin/products/:id/images', requireAdmin, async (req, res, next) => {
+  try {
+    const imageUrls = Array.isArray(req.body?.imageUrls) ? req.body.imageUrls.slice(0, 5).filter(Boolean) : [];
+    const pool = await getPool();
+    await pool.request().input('id', sql.NVarChar(100), req.params.id).input('imageUrl', sql.NVarChar(2048), imageUrls[0] || '').query('UPDATE dbo.StoreProducts SET image_url=@imageUrl, updated_at=SYSUTCDATETIME() WHERE product_id=@id AND is_deleted=0');
+    await pool.request().input('id', sql.NVarChar(100), req.params.id).query('UPDATE dbo.StoreProductImages SET is_deleted=1 WHERE product_id=@id');
+    for (const [index, imageUrl] of imageUrls.entries()) await pool.request().input('productId', sql.NVarChar(100), req.params.id).input('imageUrl', sql.NVarChar(2048), imageUrl).input('order', sql.Int, index + 1).query('INSERT INTO dbo.StoreProductImages (product_id, image_url, image_order) VALUES (@productId, @imageUrl, @order)');
+    res.json({ message: 'Product images saved successfully.' });
+  } catch (error) { next(error); }
+});
+
 app.delete('/api/admin/products/:id', requireAdmin, async (req, res, next) => {
   try { await getPool().then(pool => pool.request().input('id', sql.NVarChar(100), req.params.id).query('UPDATE dbo.StoreProducts SET is_active=0, is_deleted=1, deleted_at=SYSUTCDATETIME(), updated_at=SYSUTCDATETIME() WHERE product_id=@id')); res.json({ message: 'Product deleted successfully.' }); }
   catch (error) { next(error); }

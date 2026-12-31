@@ -968,6 +968,9 @@ function AdminPage() {
   const [heroImages, setHeroImages] = useState([]);
   const [editing, setEditing] = useState(null);
   const [activeSection, setActiveSection] = useState("products");
+  const [pendingProductFiles, setPendingProductFiles] = useState([]);
+  const [pendingHeroFiles, setPendingHeroFiles] = useState([]);
+  const [removedHeroIds, setRemovedHeroIds] = useState([]);
   const emptyForm = {
     productId: "",
     name: "",
@@ -1022,6 +1025,10 @@ function AdminPage() {
   };
   const save = async (event) => {
     event.preventDefault();
+    if (pendingProductFiles.length) {
+      setMessage("Click Save images before saving the product.");
+      return;
+    }
     try {
       await request(
         editing ? `/admin/products/${editing}` : "/admin/products",
@@ -1039,66 +1046,89 @@ function AdminPage() {
       setMessage(error.message);
     }
   };
-  const uploadImage = async (event) => {
+  const uploadImage = (event) => {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
-    if (form.imageUrls.length >= 5) {
+    if (form.imageUrls.length + pendingProductFiles.length >= 5) {
       setMessage("A product can have up to 5 images.");
       return;
     }
+    setPendingProductFiles((current) => [
+      ...current,
+      { id: `${Date.now()}-${file.name}`, file, preview: URL.createObjectURL(file) },
+    ]);
+    setMessage("Image selected. Review it, then click Save images.");
+  };
+  const saveProductImages = async () => {
     try {
       let productId = form.productId;
       if (!productId) {
         const next = await request("/admin/products/next-id");
         productId = next.productId;
       }
-      const body = new FormData();
-      body.append("productId", productId);
-      body.append("productName", form.name);
-      body.append("images", file);
-      const data = await request("/admin/products/upload-images", {
-        method: "POST",
-        body,
-      });
-      setForm((current) => ({
-        ...current,
-        productId,
-        imageUrls: [...current.imageUrls, ...(data.imageUrls || [])].slice(0, 5),
-      }));
-      setMessage(
-        `${data.imageUrls?.length || 0} image(s) uploaded to Azure Storage.`,
-      );
+      let imageUrls = [...form.imageUrls];
+      if (pendingProductFiles.length) {
+        const body = new FormData();
+        body.append("productId", productId);
+        body.append("productName", form.name);
+        pendingProductFiles.forEach(({ file }) => body.append("images", file));
+        const data = await request("/admin/products/upload-images", { method: "POST", body });
+        imageUrls = [...imageUrls, ...(data.imageUrls || [])].slice(0, 5);
+      }
+      if (editing) {
+        await request(`/admin/products/${editing}/images`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ imageUrls }),
+        });
+      }
+      setForm((current) => ({ ...current, productId, imageUrls }));
+      pendingProductFiles.forEach(({ preview }) => URL.revokeObjectURL(preview));
+      setPendingProductFiles([]);
+      setMessage(editing ? "Product images saved." : "Images uploaded. Click Add product to save the product.");
     } catch (error) {
       setMessage(error.message);
     }
   };
-  const uploadHeroImage = async (event) => {
+  const uploadHeroImage = (event) => {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
-    if (heroImages.length >= 7) {
+    const visibleHeroCount = heroImages.length - removedHeroIds.length;
+    if (visibleHeroCount + pendingHeroFiles.length >= 7) {
       setMessage("The home hero can have up to 7 images.");
       return;
     }
+    setPendingHeroFiles((current) => [
+      ...current,
+      { id: `${Date.now()}-${file.name}`, file, preview: URL.createObjectURL(file) },
+    ]);
+    setMessage("Hero image selected. Review it, then click Save images.");
+  };
+  const saveHeroImages = async () => {
     try {
-      const body = new FormData();
-      body.append("image", file);
-      const data = await request("/admin/hero-images/upload", {
-        method: "POST",
-        body,
-      });
-      setHeroImages((current) => [
-        ...current,
-        { image_id: `new-${Date.now()}`, image_url: data.imageUrl },
-      ]);
-      setMessage("Home hero image uploaded to Azure Storage.");
+      for (const imageId of removedHeroIds)
+        await request(`/admin/hero-images/${imageId}`, { method: "DELETE" });
+      const remaining = heroImages.filter((image) => !removedHeroIds.includes(image.image_id));
+      const uploaded = [];
+      for (const { file } of pendingHeroFiles) {
+        const body = new FormData();
+        body.append("image", file);
+        const data = await request("/admin/hero-images/upload", { method: "POST", body });
+        uploaded.push({ image_id: `new-${Date.now()}-${file.name}`, image_url: data.imageUrl });
+      }
+      setHeroImages([...remaining, ...uploaded]);
+      pendingHeroFiles.forEach(({ preview }) => URL.revokeObjectURL(preview));
+      setPendingHeroFiles([]);
+      setRemovedHeroIds([]);
+      setMessage("Home hero images saved.");
     } catch (error) {
       setMessage(error.message);
     }
   };
   const editProduct = (product) =>
-    setForm({
+    (setPendingProductFiles([]), setForm({
       productId: product.product_id,
       name: product.name,
       category: product.category,
@@ -1109,7 +1139,7 @@ function AdminPage() {
       advancePaymentRequired: Boolean(product.advance_payment_required),
       imageUrls:
         product.images || (product.image_url ? [product.image_url] : []),
-    });
+    }));
   const remove = async (id) => {
     if (!window.confirm("Delete this product?")) return;
     try {
@@ -1253,30 +1283,30 @@ function AdminPage() {
           Product images (up to 5)
         </label>
         <div className="admin-image-slot-grid">
-          {Array.from({ length: Math.min(5, Math.max(1, form.imageUrls.length + 1)) }).map((_, index) => {
-            const image = form.imageUrls[index];
-            return image ? (
-              <div className="admin-image-slot" key={image}>
-                <img
-                  src={image.startsWith("http") ? image : `${A}${image}`}
-                  alt={`Product image ${index + 1}`}
-                />
-                <span>{index + 1}</span>
-              </div>
-            ) : (
-              <label className="admin-image-slot admin-image-add" key={`empty-${index}`}>
-                <Plus size={30} />
-                <small>Add image {index + 1}</small>
-                <input
-                  onChange={uploadImage}
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp,image/gif"
-                />
-              </label>
-            );
-          })}
+          {form.imageUrls.map((image, index) => (
+            <div className="admin-image-slot" key={`saved-${image}-${index}`}>
+              <img src={image.startsWith("http") ? image : `${A}${image}`} alt={`Product image ${index + 1}`} />
+              <span>{index + 1}</span>
+              <button className="admin-image-remove" type="button" onClick={() => setForm((current) => ({ ...current, imageUrls: current.imageUrls.filter((_, imageIndex) => imageIndex !== index) }))} aria-label={`Delete product image ${index + 1}`}>×</button>
+            </div>
+          ))}
+          {pendingProductFiles.map((item, index) => (
+            <div className="admin-image-slot" key={item.id}>
+              <img src={item.preview} alt={`Pending product image ${form.imageUrls.length + index + 1}`} />
+              <span>{form.imageUrls.length + index + 1}</span>
+              <button className="admin-image-remove" type="button" onClick={() => { URL.revokeObjectURL(item.preview); setPendingProductFiles((current) => current.filter((file) => file.id !== item.id)); }} aria-label="Delete selected product image">×</button>
+            </div>
+          ))}
+          {form.imageUrls.length + pendingProductFiles.length < 5 && (
+            <label className="admin-image-slot admin-image-add">
+              <Plus size={30} />
+              <small>Add image</small>
+              <input onChange={uploadImage} type="file" accept="image/jpeg,image/png,image/webp,image/gif" />
+            </label>
+          )}
         </div>
-        <p className="admin-help">Each image is uploaded separately to Azure Blob Storage.</p>
+        <p className="admin-help">Remove incorrect images with ×, then click Save images.</p>
+        <button className="outline-button" type="button" onClick={saveProductImages}>Save images</button>
         <div className="admin-actions">
           <button className="gold-button" type="submit">
             {editing ? "Update product" : "Add product"}
@@ -1337,16 +1367,24 @@ function AdminPage() {
             website visitors.
           </p>
           <div className="admin-image-slot-grid">
-            {heroImages.map((image, index) => (
+            {heroImages.filter((image) => !removedHeroIds.includes(image.image_id)).map((image, index) => (
               <div className="admin-image-slot" key={image.image_id || image.image_url}>
                 <img
                   src={image.image_url.startsWith("http") ? image.image_url : `${A}${image.image_url}`}
                   alt={`Home hero image ${index + 1}`}
                 />
                 <span>{index + 1}</span>
+                <button className="admin-image-remove" type="button" onClick={() => setRemovedHeroIds((current) => [...current, image.image_id])} aria-label={`Delete hero image ${index + 1}`}>×</button>
               </div>
             ))}
-            {heroImages.length < 7 && (
+            {pendingHeroFiles.map((item, index) => (
+              <div className="admin-image-slot" key={item.id}>
+                <img src={item.preview} alt={`Pending hero image ${heroImages.length + index + 1}`} />
+                <span>{heroImages.length + index + 1}</span>
+                <button className="admin-image-remove" type="button" onClick={() => { URL.revokeObjectURL(item.preview); setPendingHeroFiles((current) => current.filter((file) => file.id !== item.id)); }} aria-label="Delete selected hero image">×</button>
+              </div>
+            ))}
+            {heroImages.length - removedHeroIds.length + pendingHeroFiles.length < 7 && (
               <label className="admin-image-slot admin-image-add">
                 <Plus size={30} />
                 <small>Add hero image</small>
@@ -1358,6 +1396,8 @@ function AdminPage() {
               </label>
             )}
           </div>
+          <p className="admin-help">Remove incorrect images with ×, then click Save images.</p>
+          <button className="outline-button" type="button" onClick={saveHeroImages}>Save images</button>
         </div>
       )}
     </section>
