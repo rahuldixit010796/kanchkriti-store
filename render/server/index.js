@@ -92,7 +92,7 @@ app.post('/api/auth/admin/signin', async (req, res) => {
 });
 
 app.get('/api/admin/products', requireAdmin, async (req, res, next) => {
-  try { const result = await getPool().then(pool => pool.request().query('SELECT product_id, name, category, description, price, stock, cod_enabled, advance_payment_required, image_url, is_active FROM dbo.StoreProducts ORDER BY created_at DESC')); res.json({ products: result.recordset }); }
+  try { const result = await getPool().then(pool => pool.request().query('SELECT product_id, name, category, description, price, stock, cod_enabled, advance_payment_required, image_url, is_active FROM dbo.StoreProducts WHERE is_active = 1 ORDER BY created_at DESC')); res.json({ products: result.recordset }); }
   catch (error) { next(error); }
 });
 
