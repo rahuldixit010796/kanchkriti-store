@@ -69,7 +69,7 @@ const PRODUCTS = [
   },
 ];
 const formatPrice = (value) =>
-  value == null ? "Price on request" : `â‚¹${value.toLocaleString("en-IN")}`;
+  value == null ? "Price on request" : `Ã¢â€šÂ¹${value.toLocaleString("en-IN")}`;
 
 const productImage = (product) =>
   product.image?.startsWith("http")
@@ -97,7 +97,7 @@ function Brand({ footer = false }) {
       <img
         className="brand-logo"
         src={`${A}logo-transparent.png`}
-        alt="Kanchkritiâ„¢ â€” Art Â· Craft Â· Empower"
+        alt="KanchkritiÃ¢â€žÂ¢ Ã¢â‚¬â€ Art Ã‚Â· Craft Ã‚Â· Empower"
       />
     </span>
   );
@@ -362,7 +362,7 @@ function Home({ onNav, onDetails, onAdd, products, heroImages }) {
           </h2>
         </div>
         <p>
-          At à¤•à¤¾à¤‚à¤¸à¥à¤•à¥ƒà¤¤à¤¿, every mosaic is a small celebration of colour, craft and
+          At Ã Â¤â€¢Ã Â¤Â¾Ã Â¤â€šÃ Â¤Â¸Ã Â¥ÂÃ Â¤â€¢Ã Â¥Æ’Ã Â¤Â¤Ã Â¤Â¿, every mosaic is a small celebration of colour, craft and
           connection. We create artful home accents inspired by Indian folk
           traditions and designed for the rhythms of modern living.
         </p>
@@ -393,7 +393,7 @@ function Home({ onNav, onDetails, onAdd, products, heroImages }) {
       <section className="statement">
         <div>
           <Sparkles size={22} />
-          <p className="eyebrow gold">ART Â· CRAFT Â· EMPOWER</p>
+          <p className="eyebrow gold">ART Ã‚Â· CRAFT Ã‚Â· EMPOWER</p>
           <h2>
             One-of-a-kind,
             <br />
@@ -452,7 +452,7 @@ function Catalog({ onDetails, onAdd, products }) {
           </select>
           <select value={sort} onChange={(e) => setSort(e.target.value)}>
             <option value="featured">Featured</option>
-            <option value="name">Name Aâ€“Z</option>
+            <option value="name">Name AÃ¢â‚¬â€œZ</option>
           </select>
         </div>
         <div className="product-grid">
@@ -882,7 +882,7 @@ function About({ onNav }) {
             </p>
           </div>
           <div className="placeholder-card">
-            <span>âœ¦</span>
+            <span>Ã¢Å“Â¦</span>
             <p>
               CEO profile, CTO profile and team photographs will be added here
               once the company provides the approved information.
@@ -901,7 +901,7 @@ function Contact() {
     <>
       <PageHero
         eyebrow="GET IN TOUCH"
-        title="Letâ€™s make space"
+        title="LetÃ¢â‚¬â„¢s make space"
         accent="for beautiful things."
         description="We would love to hear from you about your next handcrafted piece."
       />
@@ -914,15 +914,15 @@ function Contact() {
             </p>
             <div className="contact-line">
               <Mail size={18} />
-              <span>Official Gmail â€” to be provided</span>
+              <span>Official Gmail Ã¢â‚¬â€ to be provided</span>
             </div>
             <div className="contact-line">
               <Phone size={18} />
-              <span>Contact number â€” to be provided</span>
+              <span>Contact number Ã¢â‚¬â€ to be provided</span>
             </div>
             <div className="contact-line">
-              <span>âŒ–</span>
-              <span>Business address â€” to be provided</span>
+              <span>Ã¢Å’â€“</span>
+              <span>Business address Ã¢â‚¬â€ to be provided</span>
             </div>
           </div>
           <form className="contact-form" onSubmit={(e) => e.preventDefault()}>
@@ -952,7 +952,7 @@ function Footer({ onNav }) {
         </div>
       </div>
       <div className="footer-bottom">
-        <span>Â© 2026 Kanchkriti. All rights reserved.</span>
+        <span>Ã‚Â© 2026 Kanchkriti. All rights reserved.</span>
         <span>Made with care in India</span>
       </div>
     </footer>
@@ -967,6 +967,7 @@ function AdminPage() {
   const [products, setProducts] = useState([]);
   const [heroImages, setHeroImages] = useState([]);
   const [editing, setEditing] = useState(null);
+  const [activeSection, setActiveSection] = useState("products");
   const emptyForm = {
     productId: "",
     name: "",
@@ -1151,7 +1152,7 @@ function AdminPage() {
       <div className="admin-heading">
         <div>
           <p className="eyebrow gold">KANCHKRITI ADMIN</p>
-          <h1>Manage products</h1>
+          <h1>{activeSection === "products" ? "Manage products" : "Manage home page"}</h1>
         </div>
         <button
           className="text-button"
@@ -1163,6 +1164,32 @@ function AdminPage() {
           Log out
         </button>
       </div>
+      <div className="admin-section-tabs" role="tablist" aria-label="Admin sections">
+        <button
+          className={activeSection === "products" ? "active" : ""}
+          onClick={() => {
+            setActiveSection("products");
+            setEditing(null);
+            setForm(emptyForm);
+          }}
+          type="button"
+        >
+          Manage products
+        </button>
+        <button
+          className={activeSection === "home" ? "active" : ""}
+          onClick={() => {
+            setActiveSection("home");
+            setEditing(null);
+            setForm(emptyForm);
+          }}
+          type="button"
+        >
+          Manage home page
+        </button>
+      </div>
+      {activeSection === "products" && (
+        <>
       <form className="admin-form" onSubmit={save}>
         <input
           value={form.productId}
@@ -1250,30 +1277,6 @@ function AdminPage() {
           })}
         </div>
         <p className="admin-help">Each image is uploaded separately to Azure Blob Storage.</p>
-        <label>Home hero images (up to 7; changes every 10 seconds)</label>
-        <div className="admin-image-slot-grid">
-          {heroImages.map((image, index) => (
-            <div className="admin-image-slot" key={image.image_id || image.image_url}>
-              <img
-                src={image.image_url.startsWith("http") ? image.image_url : `${A}${image.image_url}`}
-                alt={`Home hero image ${index + 1}`}
-              />
-              <span>{index + 1}</span>
-            </div>
-          ))}
-          {heroImages.length < 7 && (
-            <label className="admin-image-slot admin-image-add">
-              <Plus size={30} />
-              <small>Add hero image</small>
-              <input
-                onChange={uploadHeroImage}
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif"
-              />
-            </label>
-          )}
-        </div>
-        <p className="admin-help">Upload 6â€“7 images for a rotating home hero. The original brand hero remains the fallback.</p>
         <div className="admin-actions">
           <button className="gold-button" type="submit">
             {editing ? "Update product" : "Add product"}
@@ -1299,7 +1302,7 @@ function AdminPage() {
             <div>
               <strong>{product.name}</strong>
               <small>
-                {product.product_id} Â· {product.category}
+                {product.product_id} Ã‚Â· {product.category}
               </small>
             </div>
             <div>
@@ -1322,6 +1325,41 @@ function AdminPage() {
           </article>
         ))}
       </div>
+        </>
+      )}
+      {activeSection === "home" && (
+        <div className="admin-hero-manager">
+          <p className="eyebrow gold">HOME HERO SLIDESHOW</p>
+          <h2>Make the home page more attractive</h2>
+          <p className="admin-help">
+            Upload up to 7 images. They rotate automatically every 10 seconds,
+            with arrows for manual navigation. These images are visible to all
+            website visitors.
+          </p>
+          <div className="admin-image-slot-grid">
+            {heroImages.map((image, index) => (
+              <div className="admin-image-slot" key={image.image_id || image.image_url}>
+                <img
+                  src={image.image_url.startsWith("http") ? image.image_url : `${A}${image.image_url}`}
+                  alt={`Home hero image ${index + 1}`}
+                />
+                <span>{index + 1}</span>
+              </div>
+            ))}
+            {heroImages.length < 7 && (
+              <label className="admin-image-slot admin-image-add">
+                <Plus size={30} />
+                <small>Add hero image</small>
+                <input
+                  onChange={uploadHeroImage}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                />
+              </label>
+            )}
+          </div>
+        </div>
+      )}
     </section>
   );
 }
@@ -1490,5 +1528,7 @@ function App() {
 }
 
 createRoot(document.getElementById("root")).render(<App />);
+
+
 
 
