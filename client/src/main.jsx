@@ -69,7 +69,7 @@ const PRODUCTS = [
   },
 ];
 const formatPrice = (value) =>
-  value == null ? "Price on request" : `â‚¹${value.toLocaleString("en-IN")}`;
+  value == null ? "Price on request" : `INR ${value.toLocaleString("en-IN")}`;
 
 const productImage = (product) =>
   product.image?.startsWith("http")
@@ -97,7 +97,7 @@ function Brand({ footer = false }) {
       <img
         className="brand-logo"
         src={`${A}logo-transparent.png`}
-        alt="Kanchkritiâ„¢ â€” Art Â· Craft Â· Empower"
+        alt="Kanchkriti - Art, Craft, Empower"
       />
     </span>
   );
@@ -281,7 +281,7 @@ function ImageSlider({ images, alt, className = "" }) {
     if (slides.length < 2) return undefined;
     const timer = window.setInterval(
       () => setIndex((current) => (current + 1) % slides.length),
-      10000,
+      5000,
     );
     return () => window.clearInterval(timer);
   }, [slides.length]);
@@ -326,9 +326,43 @@ function ImageSlider({ images, alt, className = "" }) {
   );
 }
 
+const categoryItems = [
+  { name: "Sale", image: `${A}brand-hero.png` },
+  { name: "Decor", image: `${A}mosaic-pot-mandala.png` },
+  { name: "Art & Craft", image: `${A}mosaic-pot-madhubani.png` },
+  { name: "Accessories", image: `${A}mosaic-lamp-collection.png` },
+  { name: "Gifts", image: `${A}mosaic-flower-pot.png` },
+  { name: "Interior", image: `${A}mosaic-pot-mandala.png` },
+  { name: "Exterior", image: `${A}mosaic-flower-pot.png` },
+  { name: "Plants", image: `${A}mosaic-flower-pot.png` },
+];
+
+function CategoryStrip({ onSelect }) {
+  return (
+    <nav className="category-strip" aria-label="Kanchkriti categories">
+      <div className="category-strip-inner">
+        {categoryItems.map((category) => (
+          <button
+            className="category-button"
+            key={category.name}
+            onClick={() => onSelect(category.name)}
+            type="button"
+          >
+            <span className="category-circle">
+              <img src={category.image} alt="" />
+            </span>
+            <span>{category.name}</span>
+          </button>
+        ))}
+      </div>
+    </nav>
+  );
+}
+
 function Home({ onNav, onDetails, onAdd, products, heroImages }) {
   return (
     <>
+      <CategoryStrip onSelect={() => onNav("catalog")} />
       <section className="hero">
         <div className="hero-copy">
           <p className="eyebrow gold">HANDCRAFTED MOSAIC ART & FRAMES</p>
@@ -362,7 +396,7 @@ function Home({ onNav, onDetails, onAdd, products, heroImages }) {
           </h2>
         </div>
         <p>
-          At à¤•à¤¾à¤‚à¤¸à¥à¤•à¥ƒà¤¤à¤¿, every mosaic is a small celebration of colour, craft and
+          At Kanchkriti, every mosaic is a small celebration of colour, craft and
           connection. We create artful home accents inspired by Indian folk
           traditions and designed for the rhythms of modern living.
         </p>
@@ -393,7 +427,7 @@ function Home({ onNav, onDetails, onAdd, products, heroImages }) {
       <section className="statement">
         <div>
           <Sparkles size={22} />
-          <p className="eyebrow gold">ART Â· CRAFT Â· EMPOWER</p>
+          <p className="eyebrow gold">ART / CRAFT / EMPOWER</p>
           <h2>
             One-of-a-kind,
             <br />
@@ -452,7 +486,7 @@ function Catalog({ onDetails, onAdd, products }) {
           </select>
           <select value={sort} onChange={(e) => setSort(e.target.value)}>
             <option value="featured">Featured</option>
-            <option value="name">Name Aâ€“Z</option>
+            <option value="name">Name A-Z</option>
           </select>
         </div>
         <div className="product-grid">
@@ -882,7 +916,7 @@ function About({ onNav }) {
             </p>
           </div>
           <div className="placeholder-card">
-            <span>âœ¦</span>
+            <span>*</span>
             <p>
               CEO profile, CTO profile and team photographs will be added here
               once the company provides the approved information.
@@ -901,7 +935,7 @@ function Contact() {
     <>
       <PageHero
         eyebrow="GET IN TOUCH"
-        title="Letâ€™s make space"
+        title="Let's make space"
         accent="for beautiful things."
         description="We would love to hear from you about your next handcrafted piece."
       />
@@ -914,15 +948,15 @@ function Contact() {
             </p>
             <div className="contact-line">
               <Mail size={18} />
-              <span>Official Gmail â€” to be provided</span>
+              <span>Official Gmail - to be provided</span>
             </div>
             <div className="contact-line">
               <Phone size={18} />
-              <span>Contact number â€” to be provided</span>
+              <span>Contact number - to be provided</span>
             </div>
             <div className="contact-line">
-              <span>âŒ–</span>
-              <span>Business address â€” to be provided</span>
+              <span>Location</span>
+              <span>Business address - to be provided</span>
             </div>
           </div>
           <form className="contact-form" onSubmit={(e) => e.preventDefault()}>
@@ -938,6 +972,19 @@ function Contact() {
     </>
   );
 }
+const footerGroups = [
+  { title: "Gifts by Occasion", items: ["House Warming Gifts", "Wedding Gifts", "Birthday Gifts", "Anniversary Gifts", "Christmas Gifts", "Mother's Day Gifts"] },
+  { title: "Gifts by Price", items: ["Gifts Under 1000", "Gifts Under 2000", "Gifts Under 2500", "Gifts Under 3000", "Gifts Under 5000"] },
+  { title: "Gifts by Recipient", items: ["Gifts for Women", "Gifts for Girls", "Gifts for Wife", "Gifts for Girlfriend", "Gifts for Sister", "Gifts for Men"] },
+  { title: "Home Decor Items", items: ["Table Wall Decor", "Planters and Pots", "Trunk Suitcase", "Carpets", "Candles"] },
+  { title: "Furniture & Furnishing", items: ["Sofa", "Pouffe", "Breakfast Table", "Cushion Covers", "Wing Chairs"] },
+  { title: "Kanchkriti Vintage Collection", items: ["Keyrings", "Notebooks and Stationery", "Coffee Mugs", "Bobble Heads", "Shaped Cushions"] },
+  { title: "Bags for Women", items: ["Handbags", "Tote Bags", "Sling Bags", "Laptop Sleeves", "Wallets", "Laptop Backpacks"] },
+  { title: "Travel Accessories", items: ["Passport Holders", "Fragrance and Perfume", "Women's Scarves", "Eyewear Cases"] },
+  { title: "Wrist Watches for Women", items: ["Metal Strap Watches", "Printed Strap Watches", "Solid Strap Watches", "Watch Straps"] },
+  { title: "Dining Table Accessories", items: ["Crockery Sets", "Tableware", "Storage Jars", "Bakeware Items"] },
+];
+
 function Footer({ onNav }) {
   return (
     <footer>
@@ -951,8 +998,18 @@ function Footer({ onNav }) {
           <Instagram size={18} />
         </div>
       </div>
+      <div className="footer-directory">
+        {footerGroups.map((group) => (
+          <div className="footer-directory-group" key={group.title}>
+            <button className="footer-directory-title" onClick={() => onNav("catalog")}>{group.title}</button>
+            {group.items.map((item) => (
+              <button key={item} onClick={() => onNav("catalog")}>{item}</button>
+            ))}
+          </div>
+        ))}
+      </div>
       <div className="footer-bottom">
-        <span>Â© 2026 Kanchkriti. All rights reserved.</span>
+        <span>(c) 2026 Kanchkriti. All rights reserved.</span>
         <span>Made with care in India</span>
       </div>
     </footer>
@@ -1332,7 +1389,7 @@ function AdminPage() {
             <div>
               <strong>{product.name}</strong>
               <small>
-                {product.product_id} Â· {product.category}
+                {product.product_id} - {product.category}
               </small>
             </div>
             <div>

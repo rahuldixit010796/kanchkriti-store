@@ -113,4 +113,17 @@
 .admin-image-add small { font-size:10px; color:var(--muted); }
 .admin-image-add input[type="file"] { position:absolute; inset:0; width:100%; height:100%; opacity:0; margin:0; cursor:pointer; }
 .admin-help { color:var(--muted); font-size:11px; margin:-5px 0 6px; }
+.hero-visual img, .product-image-wrap img, .image-slider > img, .product-page-image .image-slider > img { object-fit:contain; }
+.category-strip { background:#fff; border-bottom:1px solid var(--line); padding:13px 5%; overflow-x:auto; }
+.category-strip-inner { max-width:1250px; margin:auto; display:flex; justify-content:space-between; gap:18px; min-width:max-content; }
+.category-button { display:flex; flex-direction:column; align-items:center; gap:5px; color:var(--ink); font-size:11px; min-width:74px; }
+.category-button:hover { color:var(--green); }
+.category-circle { width:70px; height:70px; border-radius:50%; overflow:hidden; border:2px solid var(--line); background:var(--cream); display:grid; place-items:center; }
+.category-circle img { width:100%; height:100%; object-fit:cover; }
+.footer-directory { max-width:1250px; margin:0 auto; padding:34px 0; display:grid; grid-template-columns:repeat(5,1fr); gap:28px 30px; border-bottom:1px solid #ffffff1f; }
+.footer-directory-group { display:flex; flex-direction:column; align-items:flex-start; gap:5px; }
+.footer-directory-group button { color:#bcae9f; text-align:left; font-size:11px; line-height:1.45; }
+.footer-directory-group button:hover { color:var(--gold-soft); }
+.footer-directory-group .footer-directory-title { color:#edc97b; font-size:13px; font-weight:700; margin-bottom:5px; }
 @media(max-width:850px){.hero-visual .image-slider,.hero-visual .image-slider > img{min-height:620px}.product-page-image .image-slider{height:auto;min-height:0}.product-page-image .image-slider > img{height:auto;max-height:520px}.image-slider-arrow{width:38px;height:38px}}
+@media(max-width:850px){.footer-directory{grid-template-columns:repeat(2,1fr);gap:24px 18px}.category-strip-inner{justify-content:flex-start}}

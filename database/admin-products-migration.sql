@@ -36,6 +36,78 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_HeroImages_ActiveOrder
     CREATE INDEX IX_HeroImages_ActiveOrder ON dbo.HeroImages (is_deleted, image_order, image_id);
 GO
 
+-- Kanchkriti catalogue taxonomy used by the customer category navigation.
+IF OBJECT_ID('dbo.Categories', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Categories (
+        category_id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+        category_name NVARCHAR(100) NOT NULL,
+        category_slug NVARCHAR(120) NOT NULL,
+        is_active BIT NOT NULL CONSTRAINT DF_Categories_Active DEFAULT (1),
+        created_at DATETIME2 NOT NULL CONSTRAINT DF_Categories_Created DEFAULT SYSUTCDATETIME(),
+        CONSTRAINT UQ_Categories_Slug UNIQUE (category_slug)
+    );
+END;
+GO
+
+IF OBJECT_ID('dbo.SubCategories', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.SubCategories (
+        subcategory_id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+        category_id INT NOT NULL,
+        subcategory_group NVARCHAR(100) NULL,
+        subcategory_name NVARCHAR(120) NOT NULL,
+        subcategory_slug NVARCHAR(140) NOT NULL,
+        is_active BIT NOT NULL CONSTRAINT DF_SubCategories_Active DEFAULT (1),
+        created_at DATETIME2 NOT NULL CONSTRAINT DF_SubCategories_Created DEFAULT SYSUTCDATETIME(),
+        CONSTRAINT UQ_SubCategories_Slug UNIQUE (subcategory_slug),
+        CONSTRAINT FK_SubCategories_Categories FOREIGN KEY (category_id) REFERENCES dbo.Categories(category_id)
+    );
+END;
+GO
+
+INSERT INTO dbo.Categories (category_name, category_slug)
+SELECT category_name, category_slug
+FROM (VALUES
+    ('Sale', 'sale'),
+    ('Decor', 'decor'),
+    ('Art & Craft', 'art-craft'),
+    ('Accessories', 'accessories'),
+    ('Gifts', 'gifts'),
+    ('Interior', 'interior'),
+    ('Exterior', 'exterior'),
+    ('Plants', 'plants')
+) AS NewCategories(category_name, category_slug)
+WHERE NOT EXISTS (SELECT 1 FROM dbo.Categories current_category WHERE current_category.category_slug = NewCategories.category_slug);
+GO
+
+INSERT INTO dbo.SubCategories (category_id, subcategory_group, subcategory_name, subcategory_slug)
+SELECT category_id, subcategory_group, subcategory_name, subcategory_slug
+FROM (VALUES
+    ('art-craft', 'Craft', 'Stone Craft', 'stone-craft'),
+    ('art-craft', 'Craft', 'Bamboo Craft', 'bamboo-craft'),
+    ('art-craft', 'Craft', 'Wooden Craft', 'wooden-craft'),
+    ('art-craft', 'Craft', 'Glass Craft', 'glass-craft'),
+    ('art-craft', 'Craft', 'Metal Craft', 'metal-craft'),
+    ('art-craft', 'Art', 'Madhubani Painting', 'madhubani-painting'),
+    ('art-craft', 'Art', 'Manjusha Art', 'manjusha-art'),
+    ('art-craft', 'Art', 'Tikuli Art', 'tikuli-art'),
+    ('art-craft', 'Art', 'Mandala Art', 'mandala-art'),
+    ('art-craft', 'Art', 'Gond Painting', 'gond-painting'),
+    ('decor', NULL, 'Home Decor', 'home-decor'),
+    ('decor', NULL, 'Wall Decor', 'wall-decor'),
+    ('gifts', NULL, 'Gifts by Occasion', 'gifts-by-occasion'),
+    ('gifts', NULL, 'Gifts by Price', 'gifts-by-price'),
+    ('gifts', NULL, 'Gifts by Recipient', 'gifts-by-recipient'),
+    ('interior', NULL, 'Interior Decor', 'interior-decor'),
+    ('exterior', NULL, 'Exterior Decor', 'exterior-decor'),
+    ('plants', NULL, 'Indoor Plants', 'indoor-plants'),
+    ('plants', NULL, 'Outdoor Plants', 'outdoor-plants')
+) AS NewSubCategories(category_slug, subcategory_group, subcategory_name, subcategory_slug)
+INNER JOIN dbo.Categories category ON category.category_slug = NewSubCategories.category_slug
+WHERE NOT EXISTS (SELECT 1 FROM dbo.SubCategories current_subcategory WHERE current_subcategory.subcategory_slug = NewSubCategories.subcategory_slug);
+GO
+
 IF COL_LENGTH('dbo.StoreProducts', 'is_deleted') IS NULL
     ALTER TABLE dbo.StoreProducts ADD is_deleted BIT NOT NULL CONSTRAINT DF_StoreProducts_IsDeleted DEFAULT (0);
 GO
