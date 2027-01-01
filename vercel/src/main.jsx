@@ -887,39 +887,40 @@ function LoginModal({ onClose, onAuthenticated }) {
   );
 }
 
+const TEAM_BLOB_BASE = "https://kanchkritistorage2026.blob.core.windows.net/team-member/";
 const teamMembers = [
   {
     name: "Sujeet Gupta",
     role: "Founder",
-    image: `${A}team/sujeet-gupta.png`,
+    image: `${TEAM_BLOB_BASE}sujeet.jpeg`,
     qualification: "Bachelor of Design, NIFT Bangalore",
     experience: "12 years as an empanelled designer with the Development Commissioner for Handicrafts (GOI).",
   },
   {
     name: "Satendra Kumar",
     role: "Designing Head",
-    image: `${A}team/satendra-kumar.png`,
+    image: `${TEAM_BLOB_BASE}satendra.jpeg`,
     qualification: "Master of Fashion Management, NIFT Delhi",
     experience: "20+ years of experience in product designing.",
   },
   {
     name: "Satyam Kumar",
     role: "Sales and Marketing Head",
-    image: `${A}team/satyam-kumar.png`,
+    image: `${TEAM_BLOB_BASE}satyam.jpeg`,
     qualification: "Master of Fashion Management, NIFT Delhi",
     experience: "10+ years of experience with Bihar Foundation.",
   },
   {
     name: "Rahul Dixit",
     role: "Technical Head, Kanchkriti.com",
-    image: `${A}team/rahul-dixit.png`,
+    image: `${TEAM_BLOB_BASE}rahul.png`,
     qualification: "Founder, PI-Infotech.in",
     experience: "Expertise in software designing and data engineering.",
   },
   {
     name: "Ritu Kumari",
     role: "Art and Craft Design",
-    image: `${A}team/ritu-kumari.png`,
+    image: `${TEAM_BLOB_BASE}ritu.jpeg`,
     qualification: "Diploma in Art and Craft Design",
     experience: "3+ years of experience.",
   },
@@ -1055,7 +1056,7 @@ function Contact() {
             </div>
             <div className="contact-office">
               <h3>Head Office - Bengaluru</h3>
-              <p>150, Raghunandan Nivas, Omkar Nagar, Hennagara Main Road, Kanchanayakanahalli, Bommasandra, Bengaluru, Karnataka - 560105</p>
+              <p>Purva Woodfield, Hennagara Main Road, Kanchanayakanahalli, Bommasandra, Bengaluru, Karnataka - 560105</p>
             </div>
           </div>
           <form className="contact-form" onSubmit={(e) => e.preventDefault()}>
