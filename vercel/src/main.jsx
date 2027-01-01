@@ -365,12 +365,6 @@ function Home({ onNav, onDetails, onAdd, products, heroImages }) {
       <CategoryStrip onSelect={() => onNav("catalog")} />
       <section className="hero">
         <div className="hero-copy">
-          <p className="eyebrow gold">HANDCRAFTED MOSAIC ART & FRAMES</p>
-          <h1>
-            Traditional art
-            <br />
-            <i>for modern spaces.</i>
-          </h1>
           <p className="hero-text">
             Discover vibrant, handcrafted pieces that bring nature, story and
             Indian artistry into your home.
