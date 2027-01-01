@@ -887,37 +887,136 @@ function LoginModal({ onClose, onAuthenticated }) {
   );
 }
 
+const teamMembers = [
+  {
+    name: "Sujeet Gupta",
+    role: "Founder",
+    image: `${A}team/sujeet-gupta.png`,
+    qualification: "Bachelor of Design, NIFT Bangalore",
+    experience: "12 years as an empanelled designer with the Development Commissioner for Handicrafts (GOI).",
+  },
+  {
+    name: "Satendra Kumar",
+    role: "Designing Head",
+    image: `${A}team/satendra-kumar.png`,
+    qualification: "Master of Fashion Management, NIFT Delhi",
+    experience: "20+ years of experience in product designing.",
+  },
+  {
+    name: "Satyam Kumar",
+    role: "Sales and Marketing Head",
+    image: `${A}team/satyam-kumar.png`,
+    qualification: "Master of Fashion Management, NIFT Delhi",
+    experience: "10+ years of experience with Bihar Foundation.",
+  },
+  {
+    name: "Rahul Dixit",
+    role: "Technical Head, Kanchkriti.com",
+    image: `${A}team/rahul-dixit.png`,
+    qualification: "Founder, PI-Infotech.in",
+    experience: "Expertise in software designing and data engineering.",
+  },
+  {
+    name: "Ritu Kumari",
+    role: "Art and Craft Design",
+    image: `${A}team/ritu-kumari.png`,
+    qualification: "Diploma in Art and Craft Design",
+    experience: "3+ years of experience.",
+  },
+];
+
 function About({ onNav }) {
   return (
     <>
       <PageHero
         eyebrow="ABOUT KANCHKRITI"
-        title="Craft with"
-        accent="purpose."
-        description="Bringing the warmth of Indian handmade art into contemporary homes."
+        title="Art - Craft -"
+        accent="Empower."
+        description="Celebrating Indian Heritage Through Contemporary Design"
       />
-      <section className="section content-page">
-        <div className="content-columns">
+      <section className="section content-page about-content">
+        <div className="about-introduction">
+          <p className="eyebrow gold">ABOUT KANCHKRITI</p>
+          <h2>Celebrating Indian Heritage Through Contemporary Design</h2>
+          <p>
+            Kanchkriti is a creative handicraft and lifestyle brand dedicated to
+            celebrating India's rich artistic heritage through innovative
+            craftsmanship and contemporary design.
+          </p>
+          <p>
+            We believe that every craft has a story, every artisan has a unique
+            skill, and every creation carries a piece of our cultural identity.
+          </p>
+          <p>
+            At Kanchkriti, we bring together traditional craftsmanship, artistic
+            creativity and modern design to create distinctive products for
+            homes, interiors and architectural spaces. Our collection includes
+            handcrafted home decor, decorative art pieces, and innovative
+            interior and exterior wall panels that blend traditional aesthetics
+            with contemporary lifestyles.
+          </p>
+        </div>
+        <div className="about-columns">
           <div>
-            <h2>Our mission</h2>
+            <h2>Our Vision</h2>
             <p>
-              To bring the warmth of Indian handmade art into contemporary homes
-              while creating meaningful opportunities for the people who make
-              it.
-            </p>
-            <h2>Our vision</h2>
-            <p>
-              A world where everyday spaces carry a little more story, colour
-              and human touch.
+              To become a recognised Indian brand that transforms traditional
+              craftsmanship into contemporary lifestyle products while creating
+              sustainable opportunities for artisans and craft communities.
             </p>
           </div>
-          <div className="placeholder-card">
-            <span>*</span>
+          <div>
+            <h2>Our Mission</h2>
+            <ul className="about-list">
+              <li><strong>Preserve Traditional Crafts:</strong> Promote India's rich handicraft heritage through innovative products.</li>
+              <li><strong>Empower Artisans:</strong> Create employment and livelihood opportunities, especially for women artisans, through skill development and craftsmanship.</li>
+              <li><strong>Innovative Design:</strong> Combine traditional techniques with modern aesthetics to create unique products.</li>
+              <li><strong>Sustainable Creativity:</strong> Encourage responsible production and the creative use of materials.</li>
+              <li><strong>Global Recognition:</strong> Take Indian craftsmanship and artistic excellence to national and international markets.</li>
+            </ul>
+          </div>
+        </div>
+        <div className="about-columns">
+          <div>
+            <h2>What We Create</h2>
+            <ul className="about-list">
+              <li>Handcrafted Home Decor</li>
+              <li>Artistic Decorative Products</li>
+              <li>Interior and Exterior Wall Panels</li>
+              <li>Contemporary Craft-Based Designs</li>
+              <li>Customised Decorative Solutions</li>
+            </ul>
+          </div>
+          <div className="about-philosophy">
+            <h2>Our Philosophy</h2>
+            <p className="about-quote">Tradition in Every Detail. Creativity in Every Creation.</p>
             <p>
-              CEO profile, CTO profile and team photographs will be added here
-              once the company provides the approved information.
+              At Kanchkriti, we do not just create products; we create meaningful
+              connections between art, culture, people and modern living. Every
+              creation reflects our commitment to craftsmanship, creativity,
+              sustainability and empowerment.
             </p>
           </div>
+        </div>
+      </section>
+      <section className="section team-section">
+        <div className="section-heading team-heading">
+          <div>
+            <p className="eyebrow gold">THE KANCHKRITI TEAM</p>
+            <h2>Meet our leadership team</h2>
+          </div>
+          <p>Experienced people bringing design, craft, technology and growth together.</p>
+        </div>
+        <div className="team-grid">
+          {teamMembers.map((member) => (
+            <article className="team-card" key={member.name}>
+              <div className="team-photo"><img src={member.image} alt={member.name} /></div>
+              <h3>{member.name}</h3>
+              <p className="team-role">{member.role}</p>
+              <p className="team-qualification">{member.qualification}</p>
+              <p>{member.experience}</p>
+            </article>
+          ))}
         </div>
         <button className="outline-button" onClick={() => onNav("contact")}>
           Talk to us <ArrowRight size={16} />
@@ -939,20 +1038,24 @@ function Contact() {
         <div className="contact-grid">
           <div>
             <p className="muted">
-              Official contact details will be published here when confirmed by
-              Kanchkriti.
+              We would love to hear from you about handcrafted art, interior
+              projects, custom designs and collaboration opportunities.
             </p>
             <div className="contact-line">
               <Mail size={18} />
-              <span>Official Gmail - to be provided</span>
+              <span>Support@kanchkriti.com</span>
             </div>
             <div className="contact-line">
               <Phone size={18} />
-              <span>Contact number - to be provided</span>
+              <span>7979848495</span>
             </div>
-            <div className="contact-line">
-              <span>Location</span>
-              <span>Business address - to be provided</span>
+            <div className="contact-office">
+              <h3>Regional Office - Gaya</h3>
+              <p>MIG-3, Chanakyapuri Colony, Olad Housing Board, Gaya Ji, Bihar - 823001</p>
+            </div>
+            <div className="contact-office">
+              <h3>Head Office - Bengaluru</h3>
+              <p>150, Raghunandan Nivas, Omkar Nagar, Hennagara Main Road, Kanchanayakanahalli, Bommasandra, Bengaluru, Karnataka - 560105</p>
             </div>
           </div>
           <form className="contact-form" onSubmit={(e) => e.preventDefault()}>
