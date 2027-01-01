@@ -329,7 +329,8 @@ function ImageSlider({ images, alt, className = "" }) {
 const categoryItems = [
   { name: "Sale", image: `${A}brand-hero.png` },
   { name: "Decor", image: `${A}mosaic-pot-mandala.png` },
-  { name: "Art & Craft", image: `${A}mosaic-pot-madhubani.png` },
+  { name: "Art", image: `${A}mosaic-pot-madhubani.png` },
+  { name: "Craft", image: `${A}mosaic-lamp-collection.png` },
   { name: "Accessories", image: `${A}mosaic-lamp-collection.png` },
   { name: "Gifts", image: `${A}mosaic-flower-pot.png` },
   { name: "Interior", image: `${A}mosaic-pot-mandala.png` },

@@ -154,3 +154,22 @@ BEGIN
     ('lucky-bamboo', 'Mosaic Flower Pot', 'Flower Pots', 'A handcrafted mosaic flower pot with a natural lucky bamboo plant.', NULL, 10, 0, 1, NULL);
 END;
 GO
+
+-- Keep Art and Craft as separate top-level categories.
+INSERT INTO dbo.Categories (category_name, category_slug)
+SELECT category_name, category_slug
+FROM (VALUES ('Art', 'art'), ('Craft', 'craft')) AS SeparateCategories(category_name, category_slug)
+WHERE NOT EXISTS (SELECT 1 FROM dbo.Categories current_category WHERE current_category.category_slug = SeparateCategories.category_slug);
+GO
+
+UPDATE subcategory
+SET category_id = category.category_id
+FROM dbo.SubCategories subcategory
+INNER JOIN dbo.Categories category ON category.category_slug = CASE WHEN subcategory.subcategory_group = 'Art' THEN 'art' ELSE 'craft' END
+WHERE subcategory.subcategory_group IN ('Art', 'Craft');
+GO
+
+UPDATE dbo.Categories
+SET is_active = 0
+WHERE category_slug = 'art-craft';
+GO
