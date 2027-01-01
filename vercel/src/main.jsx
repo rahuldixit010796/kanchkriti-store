@@ -370,7 +370,7 @@ function Home({ onNav, onDetails, onAdd, products, heroImages }) {
             Indian artistry into your home.
           </p>
           <button className="gold-button" onClick={() => onNav("catalog")}>
-            Explore the collection <ArrowRight size={17} />
+            Explore the collection <ArrowRight size={10} />
           </button>
         </div>
         <div className="hero-visual">
