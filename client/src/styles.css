@@ -116,7 +116,7 @@
 .hero-visual img, .product-image-wrap img, .image-slider > img, .product-page-image .image-slider > img { object-fit:contain; }
 .category-strip { background:#fff; border-bottom:1px solid var(--line); padding:13px 5%; overflow-x:auto; }
 .category-strip-inner { max-width:1250px; margin:auto; display:flex; justify-content:space-between; gap:18px; min-width:max-content; }
-.category-button { display:flex; flex-direction:column; align-items:center; gap:5px; color:var(--ink); font-size:11px; min-width:74px; }
+.category-button { display:flex; flex-direction:column; align-items:center; gap:5px; color:var(--ink); font-size:15px; font-weight:700; min-width:74px; }
 .category-button:hover { color:var(--green); }
 .category-circle { width:70px; height:70px; border-radius:50%; overflow:hidden; border:2px solid var(--line); background:var(--cream); display:grid; place-items:center; }
 .category-circle img { width:100%; height:100%; object-fit:cover; }
